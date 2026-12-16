@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "source": "Rule.lean",
+  "toolchain": "leanprover/lean4:v4.36.0",
+  "exports": ["Rule.remaining"],
+  "proofs": ["Rule.unused", "Rule.equation"],
+  "intBounds": [],
+  "policy": {"noAxioms": true, "allow": []},
+  "machineNatMax": null
+}

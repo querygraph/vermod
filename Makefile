@@ -1,0 +1,57 @@
+SHELL := /bin/sh
+LEANOX ?= $(if $(wildcard ../leanox/VERIFIED-MODULES.md),../leanox,.deps/leanox)
+LEANOX_ROOT := $(abspath $(LEANOX))
+LEANOX_REV := 58f7c4283a417af584f0726be14c4af596cbbfee
+SWITCH ?= 5.4.0+ox
+OPAM := opam exec --switch=$(SWITCH) --
+CARGO ?= cargo +stable
+LIB := $(LEANOX_ROOT)/_build/default/lib
+export VERMOD_BRIDGE := $(CURDIR)/_build/vermod-export
+export LEANOX_ROOT
+export PATH := $(PATH):$(HOME)/.elan/bin
+
+.PHONY: all bootstrap bridge test cli conformance
+all: bridge cli
+
+bootstrap:
+	@test -d "$(LEANOX_ROOT)/.git" || git clone --branch verified-modules https://github.com/querygraph/leanox.git "$(LEANOX_ROOT)"
+	@if [ "$(LEANOX)" = ".deps/leanox" ]; then git -C "$(LEANOX_ROOT)" switch --detach $(LEANOX_REV); fi
+	$(MAKE) all
+
+bridge:
+	@test "$$(git -C "$(LEANOX_ROOT)" rev-parse HEAD)" = "$(LEANOX_REV)" || { echo 'Set LEANOX to the pinned checkout or run make bootstrap LEANOX=.deps/leanox'; exit 1; }
+	git -C "$(LEANOX_ROOT)" diff --exit-code HEAD -- lib runtime tools dune-project
+	cd "$(LEANOX_ROOT)" && $(OPAM) dune build --profile release lib/leanox_core.cmxa lib/leanox.cmxa
+	mkdir -p _build
+	echo 'let revision = "$(LEANOX_REV)"' > _build/version.ml
+	cd _build && $(OPAM) ocamlopt -c version.ml
+	cd _build && $(OPAM) ocamlfind ocamlopt -package unix,zarith,yojson \
+	  -I "$(LIB)" -I "$(LIB)/.leanox_core.objs/byte" -I "$(LIB)/.leanox_core.objs/native" \
+	  -I "$(LIB)/.leanox.objs/byte" -I "$(LIB)/.leanox.objs/native" \
+	  -o export.cmx -c ../bridge/export.ml
+	cd _build && $(OPAM) ocamlfind ocamlopt -package unix,zarith,yojson -linkpkg \
+	  -I "$(LIB)" leanox_core.cmxa leanox.cmxa version.cmx export.cmx -o vermod-export
+
+cli:
+	$(CARGO) build --locked -p vermod-build
+
+_build/scheduler.ndjson: $(LEANOX_ROOT)/tools/scheduler.sh $(LEANOX_ROOT)/tools/prelude.sh $(LEANOX_ROOT)/lean-toolchain
+	mkdir -p "$(@D)"
+	cd "$(LEANOX_ROOT)" && sh tools/scheduler.sh > "$(CURDIR)/$@.tmp"
+	mv $@.tmp $@
+
+conformance: all _build/scheduler.ndjson
+	cd shared && python3 -B vermod/request.py && python3 -B -m unittest discover -s vermod
+	cd shared/examples/verified_access && python3 -B check_vectors.py
+	cd shared && lean proofs/Scheduler.lean
+	$(CARGO) build --locked -p vermod-conformance --examples
+	$(CARGO) test --locked --workspace
+	$(OPAM) python3 -B tests/conformance.py
+
+test: conformance consumer
+	# Dune passes a bare parity.exe to the pinned Python runner.
+	PATH="$(LEANOX_ROOT)/_build/default/examples/verified_access:$$PATH" $(MAKE) -C "$(LEANOX_ROOT)" SWITCH=$(SWITCH) verified-modules
+
+.PHONY: consumer
+consumer: all
+	python3 -B tests/consumer.py

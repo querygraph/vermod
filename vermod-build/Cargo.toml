@@ -1,0 +1,20 @@
+[package]
+name = "vermod-build"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+
+[dependencies]
+slean-kernel = { git = "https://github.com/vjeux/slean.git", rev = "39aa860554a307b9e7ff6fbfa47a20276d771ef7" }
+slean-ndjson = { git = "https://github.com/vjeux/slean.git", rev = "39aa860554a307b9e7ff6fbfa47a20276d771ef7" }
+slean-term = { git = "https://github.com/vjeux/slean.git", rev = "39aa860554a307b9e7ff6fbfa47a20276d771ef7" }
+anyhow = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+tempfile = "3"
+unicode-ident = "1"
+
+[[bin]]
+name = "vermod"
+path = "src/main.rs"

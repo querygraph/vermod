@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "source": "test/data/Generic.lean",
+  "toolchain": "leanprover/lean4:v4.36.0",
+  "exports": [
+    "Generic.combine",
+    "Generic.annotate",
+    "Generic.swap",
+    "Generic.wrap",
+    "Generic.exchange",
+    "Generic.duplicate",
+    "Generic.absent",
+    "Generic.mark",
+    "Generic.compose",
+    "Generic.foldPair"
+  ],
+  "proofs": [
+    "Generic.combine_eq",
+    "Generic.annotate_eq",
+    "Generic.swap_eq",
+    "Generic.wrap_eq",
+    "Generic.exchange_eq",
+    "Generic.duplicate_eq",
+    "Generic.absent_eq",
+    "Generic.mark_eq",
+    "Generic.compose_eq",
+    "Generic.foldPair_eq"
+  ],
+  "intBounds": [],
+  "policy": {
+    "noAxioms": true,
+    "allow": []
+  },
+  "machineNatMax": null
+}

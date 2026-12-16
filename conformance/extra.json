@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "source": "Extra.lean",
+  "toolchain": "leanprover/lean4:v4.36.0",
+  "exports": ["Sample.arithmetic", "Sample.passthrough", "Sample.choose", "Sample.bump"],
+  "proofs": ["Sample.arithmetic_eq", "Sample.passthrough_eq", "Sample.choose_false", "Sample.choose_true", "Sample.bump_eq"],
+  "intBounds": [],
+  "policy": {"noAxioms": true, "allow": []},
+  "machineNatMax": null
+}

@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "source": "examples/Inductive.lean",
+  "toolchain": "leanprover/lean4:v4.36.0",
+  "exports": [
+    "evenStep",
+    "oddStep",
+    "evenLength",
+    "unbox"
+  ],
+  "proofs": [
+    "twoSteps",
+    "boxed"
+  ],
+  "intBounds": [],
+  "policy": {
+    "noAxioms": true,
+    "allow": []
+  },
+  "machineNatMax": null
+}

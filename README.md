@@ -1,34 +1,77 @@
 # Vermod
 
-Write a pure component and its laws once in Lean. Check them with each
-backend, then call the resulting typed libraries from OCaml or Rust.
+Write a pure component and its laws once in Lean. Generate typed Rust and
+OxCaml libraries from [one build request](shared/vermod/requests/Quota.json).
 
-Start with the [design](shared/vermod/DESIGN.md) and
-[shared checks](shared/vermod/README.md). The same Lean sources,
-[requests](shared/vermod/requests), [rejection cases](shared/vermod/rejections)
-and [expected values](shared/examples/verified_access/parity.jsonl)
-apply to both pairs.
+| Host | Build path | Client |
+| --- | --- | --- |
+| Rust | [slean kernel, audit and generator](vermod-build/src) plus [runtime](vermod/src) | [Cargo build script](conformance/build.rs) and [typed calls](conformance/tests/generated.rs) |
+| OxCaml | [LeanOx bridge](bridge/export.ml) or [upstream Dune adapter](https://github.com/querygraph/leanox/blob/58f7c4283a417af584f0726be14c4af596cbbfee/tools/vermod_leanox.py) | [OCaml client](https://github.com/querygraph/leanox/blob/58f7c4283a417af584f0726be14c4af596cbbfee/examples/verified_access/client.ml) |
 
-| Pair | Integration |
-| --- | --- |
-| LeanOx and OCaml | [Dune adapter and example clients](https://github.com/querygraph/leanox/tree/verified-modules) |
-| slean and Rust | [Backend contract and milestones](shared/vermod/DESIGN.md#what-to-exchange-between-builds) |
+Vermod implements the **one elaboration, two kernels** path in the
+[shared design](shared/vermod/DESIGN.md). LeanOx elaborates the source and
+checks its environment. Rust independently replays the complete export
+with slean, audits the checked declarations and lowers executable terms.
+Both outputs use the same Lean files. No Lean or OxCaml process runs inside
+the deployed Rust application.
 
-Run the shared checks without either backend from this checkout.
+## Build and try it
+
+Use a Unix host, stable Rust via rustup, Python 3.10+, and an OxCaml
+opam switch with Dune 3.20+, ocamlfind, zarith and yojson. The default
+switch is `5.4.0+ox`. The full tests also need Lean 4.36.0 through elan,
+including leanexport. The [Makefile](Makefile) pins LeanOx and
+[Cargo.lock](Cargo.lock) pins slean.
 
 ```sh
-cd shared
-python3 -B vermod/request.py
-python3 -B -m unittest discover -s vermod
-(cd examples/verified_access && python3 -B check_vectors.py)
-lean proofs/Scheduler.lean
+make bootstrap LEANOX=.deps/leanox
+export VERMOD_BRIDGE="$PWD/_build/vermod-export"
+export PATH="$PWD/target/debug:$PATH"
+
+vermod build shared/vermod/requests/Quota.json --root shared --backend both --out _build/quota
+cat _build/quota/verified.mli
+vermod init _build/starter
+vermod check _build/starter/module.json --root _build/starter
+make test LEANOX=.deps/leanox
 ```
 
-These checks validate inputs and example equations. Each backend must
-still check proofs and assumptions, generate the public boundary, run
-negative tests and compare its compiled results. Those checks leave the
-translation and host runtime trusted.
+With a sibling LeanOx checkout at the pinned revision, use `make` and
+`make test` directly. Use `SWITCH=...` or `LEANOX=/path/to/leanox` to
+select other locations. The Rust builder needs the bridge when processing
+Lean sources. Existing consumers can pin Vermod as a Git dependency or
+use local paths. See [using Vermod in a project](USAGE.md).
+
+The CLI accepts `--backend rust` (default), `oxcaml` or `both`. It
+publishes `verified.rs`, `verified.ml` and `verified.mli` as appropriate,
+together with `report.json`. The output path is a symlink to a version
+directory. A failed check leaves the previous link intact and returns a
+failure. The host build must propagate that failure.
+
+## What is checked
+
+- [Shared inputs](shared/vermod/README.md) include the Lean sources,
+  requests, rejection cases and [expected observations](shared/examples/verified_access/parity.jsonl).
+  The portable format stays independent of the host compilers.
+- [Contract audit](vermod-build/src/audit.rs) follows theorem statements
+  through definitions for coverage. A separate walk follows complete proof
+  bodies, types and recursor rules for assumptions. Only a syntactic universal
+  Nat bound can select a checked machine-integer interface.
+- [Schemas](vermod-build/src/schema.rs) describe signatures, records,
+  variants, recursive families, erased type arguments and callbacks.
+  [Rust lowering](vermod-build/src/lower.rs) emits a private static program
+  evaluated lazily by the Rust runtime. This is an interpreter for erased
+  terms. The Rust wrappers and codecs are generated from the schema.
+- [Conformance](tests/conformance.py) runs both compiled adapters against
+  withheld results, checks byte stability with one and eight workers,
+  and tests invalid contracts and preservation of prior output.
+  [Consumer tests](tests/consumer.py) change an imported Lean definition
+  and check that Cargo blocks a stale proof and rebuilds after repair.
+
+Proofs establish their statements in the checked environment with the
+reported assumptions. Review the laws for adequacy. Code generation,
+runtime primitives, codecs, client logic and scheduling remain trusted.
+Differential tests provide evidence on the observed cases. They cannot
+prove an arbitrary Rust or OCaml application correct.
 
 The shared material is adapted from [LeanOx](https://github.com/querygraph/leanox/tree/6ba0e3be0f1373e18137ccd2a3b2dbb8f16963ba)
-under the [Apache License 2.0](shared/vermod/LICENSE). The design and
-tools have been extended to support independent consumers.
+under the [Apache License 2.0](LICENSE).
