@@ -8,5 +8,10 @@ Add the following table to your project’s `.cargo/config.toml`.
 index = "sparse+https://raw.githubusercontent.com/querygraph/vermod/cargo/"
 ```
 
-Install the command with `cargo install --registry vermod --locked vermod-build`.
+Install the command directly from the index.
+
+```sh
+cargo +stable install --locked --index sparse+https://raw.githubusercontent.com/querygraph/vermod/cargo/ --version 0.1.0 vermod-build
+```
+
 See [the guide](https://github.com/querygraph/vermod/blob/main/USAGE.md) for the bridge and Cargo build script.
