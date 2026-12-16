@@ -1,0 +1,31 @@
+{
+  "$schema": "../firstpair/publishing/book.build.schema.json",
+  "schemaVersion": 1,
+  "bookRoot": "docs/book",
+  "manuscript": "docs/book/build/vermod.md",
+  "metadata": "docs/book/metadata.yaml",
+  "css": "docs/book/reader.css",
+  "cover": "docs/book/cover.md",
+  "headboardImage": "cover/vermod-headboard.png",
+  "stem": "vermod",
+  "version": { "source": "literal", "value": "1.0.0" },
+  "edition": "full",
+  "dist": "docs/book/dist",
+  "buildDir": "docs/book/build",
+  "primaryFormat": "typst",
+  "mobi": false,
+  "hooks": { "prepare": "python3 docs/book/prepare.py" },
+  "pandoc": { "reader": "gfm", "tocDepth": 2, "numberSections": false },
+  "pdf": {
+    "coverImage": "cover/vermod-cover.png",
+    "coverWidth": "7.333333in",
+    "coverHeight": "11in",
+    "args": ["--template=docs/book/layout.typ"]
+  },
+  "epub": {
+    "args": ["--epub-cover-image", "${repoRoot}/cover/vermod-cover.png"],
+    "imprint": { "publisher": "First Pair Press", "publisherUrl": "https://firstpair.press" }
+  },
+  "html": { "splitLevel": 1 },
+  "validators": ["python3 docs/book/check_cover.py \"${distDir}/vermod.epub\""]
+}

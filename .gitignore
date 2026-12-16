@@ -4,3 +4,6 @@
 *.cm[iox]
 *.o
 __pycache__/
+
+/docs/book/build/
+/docs/book/dist/

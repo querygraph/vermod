@@ -3,6 +3,11 @@
 Write a pure component and its laws once in Lean. Generate typed Rust and
 OxCaml libraries from [one build request](shared/vermod/requests/Quota.json).
 
+[Read the book on First Pair](https://firstpair.org/books/vermod/) ·
+[Online](https://firstpair.org/read/vermod/) ·
+[EPUB](https://firstpair.org/vermod/epub/) ·
+[PDF](https://firstpair.org/vermod/pdf/)
+
 **New to proofs?** Start with [Verified Modules in Lean, OCaml, and Rust](INTRODUCTION.md).
 Follow Dudley through a TypeSec search where even a redacted result can
 give away the answer. Run the [example](examples/recall) with `make intro`

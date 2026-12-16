@@ -1,0 +1,10 @@
+title: Verified Modules
+subtitle: in Lean, OCaml, and Rust
+title_stem: vermod
+author: Alexy Khrabrov
+lang: en-US
+publisher: First Pair Press
+rights: Copyright 2026 Alexy Khrabrov. See the acknowledgments for Dudley.
+cover_image: cover/vermod-cover.png
+headboard_image: cover/vermod-headboard.png
+description: A first encounter with Lean proofs through a search that can disclose a secret. Follow Dudley from a four-case decision to working TypeSec clients in Rust, OCaml and Python.

@@ -138,6 +138,8 @@ After `:=` comes the evidence.
 only one here. `rfl` stands for reflexivity, the fact that any value
 equals itself.
 
+### Compute both sides
+
 > **Dudley** — Hold on. I see a function call on the left and one word
 > on the right. How did you get “itself”?
 >
@@ -223,6 +225,8 @@ note's privacy rank. Here's how to read the proof with pencil and paper.
 
 The assumption at step 3 came from entering a branch. We discharged that
 case and proved the other one too. No caller of the function has to promise `a ≤ b`.
+
+### A faster join
 
 > **Dudley** — I've got a faster version. Return the first number.
 > No comparison. Your theorem's happy. I mixed an Internal note with
