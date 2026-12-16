@@ -1,0 +1,548 @@
+# Verified Modules in Lean, OCaml, and Rust
+
+*An introduction for people who know how to map and fold and have yet to
+write a proof.*
+
+At a café on West 72nd Street, Dudley writes **pistachio** on a
+napkin and slides it across the table.
+
+> **Dudley** — Suppose I search the bakery’s notes for that word. I get
+> back “One match. You don’t have permission to read it.” Have I learned
+> anything about the new cake?
+
+He knows that at least one note mentions pistachio. Now suppose he asks
+for the list of notes, without a search term. The bakery lets him see
+that note A exists, with its contents blacked out. He still has to guess
+the ingredient.
+
+The very same redaction can be appropriate for a list and give away the
+answer to a search. The difference is **how the record got into the
+result set**. Let's write that distinction down once, prove the cases we
+care about, and call the result from two ordinary programs.
+
+A **verified module** in Vermod is a collection of pure Lean functions
+with an explicit contract. The contract names the functions that callers
+can use, the theorems the build must check, and the assumptions it may
+accept. A successful build gives us typed host code and a report. We'll
+see exactly how much confidence to put in each.
+
+You can read straight through without installing anything. The complete
+[Lean file](examples/recall/Recall.lean), [OCaml client](examples/recall/client.ml)
+and [Rust client](examples/recall/client.rs) fit in one directory.
+[Run the experiment](#run-the-experiment) whenever you like.
+
+For a slower introduction to Lean, join Dudley in
+[*Functional Programming in Lean for Functional Programmers*, edition 2D](https://firstpair.org/read/fpilfp/2d/).
+We'll introduce each bit of Lean as we need it here.
+
+## What the caller already knows
+
+[TypeSec](https://github.com/querygraph/typesec) is a toolkit for controlling
+what an AI agent can do. Suppose an agent has a memory vault full of notes.
+In TypeSec's Rust API, a call to read a space requires a value of type
+`Capability<CanRead, MemorySpace>`. The policy engine can issue that value
+after approving a request. A caller holding only a write capability gets
+a type error at the read call.
+
+The records in that space can still have different privacy labels.
+A reader with `Internal` clearance can see an `Internal` note and a
+`Public` one. A `Secret` note is above that reader's ceiling. Which notes
+match a query, and what labels they carry, are facts we learn at run time.
+
+> **Dudley** — I brought the right ticket. Now you want to look in
+> every envelope?
+>
+> **Me** — The ticket says you may open the drawer. The
+> drawer contains envelopes addressed to different people.
+>
+> **Dudley** — All right. Who tells your function which ones are mine?
+
+The host does. It checks the space, quarantine, validity, retention and
+purpose of each candidate. For the records still in play, it compares
+the record's label with the caller's ceiling. Call the result `within`.
+It also knows whether it selected records by content.
+
+We'll model two ways of selecting candidates. A *scan* here means a
+content-independent listing where policy permits a stub with an ID and
+label. In a *search*, the contents helped select the candidates. Even a
+search with no text box, such as a similarity query, belongs in the
+second category.
+
+| Within clearance? | How selected? | What the caller may get |
+| --- | --- | --- |
+| Yes | Scan | Reveal the record |
+| Yes | Search | Reveal the record |
+| No | Scan | Redact the contents, return the stub |
+| No | Search | Suppress the result entirely |
+
+These are the decisions behind TypeSec's
+[Rust](https://github.com/querygraph/typesec/blob/2a11304fdbbcf54f126ea04d6675c62528446371/crates/typesec-memory/src/vault/visibility.rs)
+and [OCaml](https://github.com/querygraph/typesec/blob/2a11304fdbbcf54f126ea04d6675c62528446371/oxcaml/memory/visibility.ml)
+memory filters. Our teaching version gives selection its own two-case
+type and leaves the database out. For the larger design, see the
+[TypeSec book](https://firstpair.org/read/typesec/), especially
+[capabilities and secure values](https://firstpair.org/read/typesec/chapters/chapter-007.html#capabilities)
+and [agent memory](https://firstpair.org/read/typesec/chapters/chapter-010.html#memory-is-a-resource).
+
+## Write the function
+
+Read `inductive` as “here are all the ways to construct one of these.”
+For the two types below, that's an OCaml variant or a Rust enum.
+
+```lean
+inductive Selection where
+  | scan
+  | search
+
+inductive Disclosure where
+  | suppress
+  | redact
+  | reveal
+
+def disclose (within : Bool) (how : Selection) : Disclosure :=
+  if within then .reveal
+  else match how with
+    | .scan => .redact
+    | .search => .suppress
+```
+
+`def` gives the function a name. Each pair of parentheses binds an
+argument and states its type. The last `: Disclosure` gives the result
+type, and `:=` starts the body. Lean knows which type is expected at
+`.suppress`, so it lets us leave off `Disclosure`.
+
+Application uses spaces. Read `disclose false .search` as the Rust call
+`disclose(false, Search)`. Work it through once. The first argument sends
+us to the `else`. The second picks the last arm. The result is
+`Disclosure.suppress`.
+
+## Write the first proof
+
+```lean
+theorem hiddenSearch : disclose false .search = .suppress := by rfl
+```
+
+Cover the last two words with your hand. Everything from the colon to
+`:=` is a claim. The `=` expresses a proposition, something we can ask
+Lean to prove. A Boolean comparison would compute another value for the
+program to use.
+
+In Lean a proposition is a type. A proof is a value of that type. This
+makes the line look remarkably like a function definition. The name on
+the left is `hiddenSearch`. Its type says exactly which equality we owe.
+After `:=` comes the evidence.
+
+`by` starts a sequence of proof instructions, called *tactics*. There's
+only one here. `rfl` stands for reflexivity, the fact that any value
+equals itself.
+
+> **Dudley** — Hold on. I see a function call on the left and one word
+> on the right. How did you get “itself”?
+>
+> **Me** — Which arm did you get when you ran the call by hand?
+>
+> **Dudley** — Suppress. Oh. You mean it does that part too.
+
+Lean can use the computation rules of a definition when checking an
+equality. Here is the missing line, with both sides written out.
+
+```text
+disclose false .search = Disclosure.suppress
+   Disclosure.suppress = Disclosure.suppress
+```
+
+This is *definitional equality*. For these two expressions, computation
+suffices. Soon we'll have to help Lean choose a branch.
+
+The other three rows of the table take two lines.
+
+```lean
+theorem hiddenScan : disclose false .scan = .redact := by rfl
+
+theorem readable (how : Selection) : disclose true how = .reveal := by rfl
+```
+
+`how` is a variable in `readable`. The claim holds **for every** value of
+`Selection`. With `true` as the first argument the function returns
+immediately. Lean can finish the proof without knowing `how`. That's why
+we could cover both readable rows in a single line.
+
+> **Dudley** — Four rows. I can test all four before the coffee gets
+> here. Why pay for a proof?
+
+For a single four-row function with one implementation, an exhaustive test
+is a good deal. Keep it. Here we also want to name the promise, require it
+at every build and use the same decision in two languages. And our next
+function has infinitely many input pairs.
+
+## The label on a summary
+
+Suppose the agent combines two notes into a summary. TypeSec orders the
+[privacy labels](https://github.com/querygraph/typesec/blob/2a11304fdbbcf54f126ea04d6675c62528446371/crates/typesec-memory/src/label.rs)
+as `Public < Internal < Sensitive < Secret`. Give them ranks 0, 1, 2 and
+3. A summary of notes at 1 and 3 needs rank 3. Anyone cleared for the
+summary must be cleared for both sources. Taking the higher rank also
+avoids excluding a reader who could already read both.
+
+This operation is called a *join*. For labels in a single ordered chain
+it's just maximum. If your labels also include independent compartments,
+such as two different client accounts, a single number may lose information.
+
+```lean
+def joinLabel (a b : Nat) : Nat :=
+  if a ≤ b then b else a
+```
+
+Read `≤` as “less than or equal to.” `(a b : Nat)` binds two natural
+numbers. `Nat` starts at zero and has no largest value. Our host uses
+four ranks. The Lean function works for any pair of naturals, so let's
+prove something for all of them.
+
+```lean
+theorem keepsLeft (a b : Nat) : a ≤ joinLabel a b := by
+  unfold joinLabel
+  split
+  · assumption
+  · exact Nat.le_refl a
+```
+
+The statement says that adding a second note can never lower the first
+note's privacy rank. Here's how to read the proof with pencil and paper.
+
+1. `unfold joinLabel` replaces the call with its body. Our goal becomes
+   `a ≤ (if a ≤ b then b else a)`.
+2. `split` asks us to finish the job in each branch. A dot `·` starts
+   work on one of the resulting goals.
+3. In the first branch we know `a ≤ b` and need to prove `a ≤ b`.
+   `assumption` finds precisely that fact among the things we know.
+4. In the second branch the result is `a`, so we need `a ≤ a`.
+   `Nat.le_refl` is the library proof that each natural number is at most
+   itself. Apply it to `a`. The tactic `exact` hands that proof to Lean.
+
+The assumption at step 3 came from entering a branch. We discharged that
+case and proved the other one too. No caller of the function has to promise `a ≤ b`.
+
+> **Dudley** — I've got a faster version. Return the first number.
+> No comparison. Your theorem's happy. I mixed an Internal note with
+> a Secret one and now the summary's Internal.
+>
+> **Me** — Which numbers did you use?
+>
+> **Dudley** — One and three. I wrote them down this time.
+
+He's right. For that replacement `keepsLeft` would reduce to `a ≤ a`.
+Even adding the corresponding lower bound for `b` leaves room to return
+`a + b`. On inputs 1 and 3 we'd invent a rank 4. We owe an **exact**
+answer for each branch.
+
+```lean
+theorem rightWins (a b : Nat) (h : a ≤ b) : joinLabel a b = b := by
+  unfold joinLabel
+  split
+  · rfl
+  · contradiction
+
+theorem leftWins (a b : Nat) (h : ¬ a ≤ b) : joinLabel a b = a := by
+  unfold joinLabel
+  split
+  · contradiction
+  · rfl
+```
+
+Read `(h : a ≤ b)` as one more argument, this time a proof. The theorem
+says *given evidence that a is at most b, the result equals b*. After
+`split` the first goal is `b = b`. In the other branch we would have
+both `h` and evidence that `a ≤ b` is false. The tactic `contradiction`
+closes that impossible case. The symbol `¬` means “it is false that,”
+so `leftWins` has the opposite hypothesis. It handles the remaining
+inputs. Ties go to `rightWins`.
+
+Notice the difference between using `rightWins` and calling `joinLabel`.
+Only the theorem takes `h`. Neither host has to construct a proof before
+it can combine two notes.
+
+## Make the laws part of the build
+
+A Lean file can grow hundreds of theorems. How does the next maintainer
+know which ones the application relies on? We put their names in
+[`module.json`](examples/recall/module.json) beside the definitions.
+
+```json
+{
+  "version": 1,
+  "source": "Recall.lean",
+  "toolchain": "leanprover/lean4:v4.36.0",
+  "exports": ["disclose", "joinLabel"],
+  "proofs": ["hiddenSearch", "hiddenScan", "readable",
+             "keepsLeft", "rightWins", "leftWins"],
+  "intBounds": [],
+  "policy": {"noAxioms": true, "allow": []},
+  "machineNatMax": null
+}
+```
+
+`exports` gives us two callable functions. `proofs` makes the six
+theorems required dependencies of the build. The empty `intBounds` and
+`null` limit leave our naturals at arbitrary precision. An *axiom* is
+a declaration accepted without a proof. This request forbids axioms.
+That's different from a local hypothesis like `h`, which appears in the
+type of a theorem for anyone to inspect.
+
+Here is what happens when we ask Vermod to build both libraries.
+
+1. **LeanOx** reads the source and fills in details such as the type of
+   `.suppress`. This step is called *elaboration*. Even tactics end up
+   producing ordinary proof terms. A *kernel* checks those terms against
+   their claimed types. LeanOx also generates the OCaml library for OxCaml.
+2. **slean**, a second kernel written in Rust, checks the same elaborated
+   declarations. Sharing the elaboration keeps the two checks about the
+   same program. It also means a misunderstanding in the shared frontend
+   can affect both.
+3. **Vermod** checks the required theorem names, looks for each export in
+   the statements or definitions they refer to, and audits assumptions.
+   It generates the Rust library and records the inputs, statements and
+   artifacts in `report.json`. Both kernels can check a weak statement
+   perfectly well. Remember Dudley's faster join.
+
+The OCaml interface goes in `verified.mli` and its implementation in
+`verified.ml`. The Rust module goes in `verified.rs`.
+The two clients can call ordinary functions without running a theorem
+prover for every note.
+
+## The search for one result
+
+The bakery has two notes matching “pistachio,” in this order.
+
+| ID | Within clearance? | Decision in a search |
+| --- | --- | --- |
+| A | No | Suppress |
+| B | Yes | Reveal |
+
+Ask for **one** result. Predict what these two pipelines return.
+
+```text
+take 1  →  remove suppressed records
+remove suppressed records  →  take 1
+```
+
+The first takes A, removes it, and returns nothing. The second removes A
+and returns B. An important control experiment is to remove A from the
+input *before either pipeline runs*. Now both return B.
+
+> **Dudley** — So it's the empty answer that gives me a clue this time.
+> I can put in B myself. I know it matches. Where'd it go?
+
+A hidden match consumed the only slot. Even if we get every individual
+decision right, the caller can observe the effect of that match through
+the limit. Both versions of TypeSec's memory filter apply suppression
+before the result limit. We'll implement the special case of one result
+with `find_map`.
+
+### OCaml
+
+Here is the entire interface generated for the example.
+
+```ocaml
+type lean_selection = Scan | Search
+type lean_disclosure = Suppress | Redact | Reveal
+val lean_disclose : bool -> lean_selection -> lean_disclosure
+val lean_joinLabel : Z.t -> Z.t -> Z.t
+```
+
+The file `verified.ml` supplies a module called `Verified`. We compile
+this OCaml [client](examples/recall/client.ml) with OxCaml. Each pair
+contains an ID and the result of the clearance check.
+
+```ocaml
+open Verified
+
+let first_match rows =
+  List.find_map (fun (id, within) ->
+    match lean_disclose within Search with
+    | Reveal -> Some id
+    | Suppress -> None
+    | Redact -> failwith "unexpected stub in a search"
+  ) rows
+```
+
+`None` means keep scanning. `Some id` stops the search. The generated
+type permits all three constructors. Our theorems tell us `Redact` is
+impossible here, and the example makes an unexpected stub a loud failure.
+
+### Rust
+
+In the [Rust client](examples/recall/client.rs), `verified.rs` sits beside
+the caller. Here is the same walk over a borrowed slice.
+
+```rust
+pub mod verified;
+use verified::{Disclosure::*, Selection::*, disclose, join_label};
+
+fn first_match<'a>(rows: &[(&'a str, bool)]) -> Option<&'a str> {
+    rows.iter()
+        .find_map(|&(id, within)| match disclose(within, Search) {
+            Reveal => Some(id),
+            Suppress => None,
+            Redact => panic!("unexpected stub in a search"),
+        })
+}
+```
+
+`'a` ties the returned ID to the borrowed strings in the input. No string
+is copied. The `&` in the closure pattern takes apart a reference to a pair.
+The rest is the same `Some` or `None` decision.
+
+For the summary, OCaml calls `lean_joinLabel (Z.of_int 1) (Z.of_int 3)`.
+Rust calls `join_label(1u32.into(), 3u32.into())`. Both get 3. OCaml uses
+Zarith's `Z.t` and the generated boundary rejects negatives. Rust uses
+`vermod::Nat`, an unsigned big integer. The checked laws are about natural
+numbers. Mapping `Secret` to the right number is still our job.
+
+## Run the experiment
+
+In a Vermod checkout with the [build prerequisites](README.md#build-and-try-it)
+including Lean 4.36.0, run these commands from the repository root.
+The first obtains the pinned LeanOx checkout and builds the tools.
+
+```sh
+make bootstrap LEANOX=.deps/leanox
+make intro LEANOX=.deps/leanox
+```
+
+With the pinned LeanOx checkout already at `../leanox`, `make intro`
+alone suffices. The target checks the file with upstream Lean, runs
+both Vermod backends, compiles the two clients and runs two experiments
+on temporary copies. Both clients assert all four disclosure cases, all
+16 pairs of TypeSec ranks and three small searches. Look for these lines.
+
+```text
+ocaml: first match = B, joined rank = 3
+rust: first match = B, joined rank = 3
+Vermod rejected the changed decision at hiddenSearch.
+The same change passed after removing the law and its requirement.
+```
+
+To see just the generation step after the build, run
+
+```sh
+target/debug/vermod build examples/recall/module.json \
+  --root examples/recall --backend both --out _build/recall
+cat _build/recall/verified.mli
+```
+
+Open `_build/recall/report.json`. Find `hiddenSearch` under `statements`
+and the empty `assumptions` list. The report records what was checked.
+The readable statement lives in `Recall.lean`.
+
+### Break the program
+
+Change the `.search` arm to return `.redact`. Leave the theorems alone.
+Upstream Lean reports that `rfl` failed. Vermod stops at `hiddenSearch`.
+Reduce the two sides yourself and you get `Disclosure.redact` on the left
+and `Disclosure.suppress` on the right. No amount of unfolding will make
+those constructors equal.
+
+Try the generation command above after the edit. A failed build can
+leave the previous successful output on disk. Treat the command's exit
+status as authoritative. Loading an old file after a failed check would
+run yesterday's decision.
+
+### Break the contract
+
+> **Dudley** — What if I cross out the line that objected?
+
+Delete the theorem. Its name is still required in `module.json`, so
+Vermod refuses to build. Remove the name too, and the buggy decision passes.
+`hiddenScan` and `readable` still mention `disclose`. Neither says
+anything about a hidden search. The [experiment](tests/intro.py) tests
+that last outcome explicitly. Our client assertions would still object.
+
+When reviewing a change, read the statements and the list of required
+laws before reading the proof scripts. A theorem can keep its name while
+its author quietly weakens the claim.
+
+### Break only the caller
+
+Restore the original Lean file and request. In the Rust client, insert
+`.take(1)` between `.iter()` and `.find_map(...)`. Or in the OCaml client,
+pass just the first row to `List.find_map`. Run the introduction again.
+The proofs pass. The assertion for A followed by B fails. Restore the
+caller before moving on.
+
+This is a useful way to locate the next piece of work. If several
+applications keep getting the order wrong, move filtering and limiting
+together into the pure module. A candidate law for a search is that
+inserting a suppressed row anywhere in a fixed ordered input leaves the
+returned IDs unchanged for every limit. That stronger law would require
+a new proof. Ranking, storage and timing would still deserve their own
+review.
+
+## The next change request
+
+Dudley has turned over the napkin. On the back he's written
+**“Show me notes similar to this one.”**
+
+> **Dudley** — My replacement starts Monday. She adds this button.
+> Does she need to learn how to prove things? And which of these four
+> files is she supposed to edit?
+
+Start with the question that decided the first example. Did the contents
+help select the candidates? Yes. A similarity lookup belongs to `Search`.
+Use the existing decision. Test the new route with a hidden match ahead
+of a visible one and limit one. Check where the index truncates its
+results. A caller can't recover B if the index has already thrown it away.
+
+Now imagine a genuine policy change. The bakery decides that even scans
+must hide the existence of secret notes. Ask whether this applies to
+*every* note above the ceiling. Our function sees only `within`. It
+can't distinguish `Secret` from `Sensitive` when both are above the
+ceiling. That question determines whether we need a new input.
+
+If the rule applies to every above-ceiling note, change the `hiddenScan`
+statement first. See it fail. Change the function, recheck the proof and
+update the two host expectations. Review the new report and the call
+sites. If the new rule singles out `Secret`, first design a type that
+can represent the distinction. Keep the generated files out of the
+editing loop.
+
+That's a practical division of the maintenance work.
+
+| When this changes | What to review |
+| --- | --- |
+| A policy decision | The Lean statement, its proof, the required names and the expected examples |
+| A query route or clearance mapping | The host inputs, including which operation counts as a search |
+| A new label | The rank mapping, ordering assumptions and both clients' test domains |
+| The compiler or generator | The pinned versions, reports, generated interfaces and results from both hosts |
+
+> **Dudley** — So if I forget everything by Monday?
+>
+> **Me** — You'll have the law, the example that breaks it, and the
+> build that runs them.
+>
+> **Dudley** — Leave me the example with the empty answer. That's the
+> one I'd have shipped.
+
+## Where to go next
+
+- **Read more Lean.** In the [Dudley edition](https://firstpair.org/read/fpilfp/2d/),
+  start with [the core language](https://firstpair.org/read/fpilfp/2d/chapters/chapter-004.html#chapter-02),
+  then [propositions as types](https://firstpair.org/read/fpilfp/2d/chapters/chapter-006.html#propositions-are-types)
+  and [tactics and proofs](https://firstpair.org/read/fpilfp/2d/chapters/chapter-011.html#chapter-09).
+  Lean's own [*Theorem Proving in Lean 4*](https://lean-lang.org/theorem_proving_in_lean4/Propositions-and-Proofs/)
+  develops the logic behind those steps.
+- **Trace the real application.** Follow [TypeSec's memory chapter](https://firstpair.org/read/typesec/chapters/chapter-010.html#labels-travel-with-content)
+  into [`recall_at`](https://github.com/querygraph/typesec/blob/2a11304fdbbcf54f126ea04d6675c62528446371/crates/typesec-memory/src/vault.rs#L370-L405).
+  Find the lines that choose a disclosure mode and clear the store's limit.
+- **Try your own module.** The [consumer guide](USAGE.md) covers Cargo,
+  OCaml and comparing reports. The [design](shared/vermod/DESIGN.md)
+  describes the checks and their limits. The kernels check Lean proofs.
+  We still rely on the translation, runtime operations, data conversions
+  and the host to give those proofs their intended meaning in a running program.
+
+---
+
+Dudley joins us from Alexy Khrabrov's
+[*Functional Programming in Lean for Functional Programmers*, edition 2D](https://github.com/firstpair/fpilfp),
+adapted from David Thrane Christiansen's *Functional Programming in Lean*
+under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The conversations here are new.

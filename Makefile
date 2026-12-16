@@ -52,7 +52,12 @@ conformance: all _build/scheduler.ndjson
 	$(CARGO) test --locked --workspace
 	$(OPAM) python3 -B tests/conformance.py
 
-test: conformance consumer
+.PHONY: intro
+intro: all
+	cd examples/recall && lean Recall.lean
+	$(OPAM) python3 -B tests/intro.py
+
+test: conformance consumer intro
 	# Dune passes a bare parity.exe to the pinned Python runner.
 	PATH="$(LEANOX_ROOT)/_build/default/examples/verified_access:$$PATH" $(MAKE) -C "$(LEANOX_ROOT)" SWITCH=$(SWITCH) verified-modules
 

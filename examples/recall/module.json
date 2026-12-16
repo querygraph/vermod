@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "source": "Recall.lean",
+  "toolchain": "leanprover/lean4:v4.36.0",
+  "exports": ["disclose", "joinLabel"],
+  "proofs": ["hiddenSearch", "hiddenScan", "readable",
+             "keepsLeft", "rightWins", "leftWins"],
+  "intBounds": [],
+  "policy": {"noAxioms": true, "allow": []},
+  "machineNatMax": null
+}
