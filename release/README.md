@@ -33,6 +33,24 @@ with the Git build. Keep these archives as release assets. To publish to
 crates.io, authenticate with `cargo login` and repeat the two publish commands
 without `--dry-run`. Check the versions and checksums against the registry.
 
+## Project Cargo registry
+
+The [cargo branch](https://github.com/querygraph/vermod/tree/cargo) is a
+read-only [sparse index](https://doc.rust-lang.org/cargo/reference/registry-index.html).
+After uploading the two crates to the GitHub release, append the records in
+a separate checkout of that branch.
+
+```sh
+git worktree add --detach "$dist/index" origin/cargo
+python3 release/index-crates.py "$dist/index" "$dist/target/package/"*.crate
+git -C "$dist/index" diff
+```
+
+Commit and push the index to `origin HEAD:cargo`. Test the install command in
+the [README](../README.md#install-a-release) and the [consumer](../USAGE.md#cargo)
+from outside this workspace. The index points at the exact release files
+and records the SHA-256 of each one.
+
 ## opam
 
 ```sh

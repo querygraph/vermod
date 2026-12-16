@@ -33,21 +33,28 @@ sides of the clamp in addition to its bound.
 [Install the bridge](README.md#install-a-release) and keep `vermod-export`
 on PATH, or [build it locally](README.md#build-and-try-it) and set
 `VERMOD_BRIDGE=/absolute/path/to/vermod/_build/vermod-export`.
-For the v0.1.0 release, use the same source for both crates.
+Add the project registry to the consuming workspace’s `.cargo/config.toml`.
+
+```toml
+[registries.vermod]
+index = "sparse+https://raw.githubusercontent.com/querygraph/vermod/cargo/"
+```
+
+In the consuming crate’s `Cargo.toml`, use the same source for both crates.
 
 ```toml
 [dependencies]
-vermod = { git = "https://github.com/querygraph/vermod.git", tag = "v0.1.0" }
+vermod = { version = "=0.1.0", registry = "vermod" }
 
 [build-dependencies]
-vermod-build = { git = "https://github.com/querygraph/vermod.git", tag = "v0.1.0" }
+vermod-build = { version = "=0.1.0", registry = "vermod" }
 ```
 
-For local development, replace the two Git specifications with
-`{ path = "../vermod/vermod" }` and `{ path = "../vermod/vermod-build" }`
-respectively. For crates.io packages, use the matching version string for
-both dependencies. Commit the consumer's Cargo.lock. The generator uses
-slean only at build time.
+For Git dependencies, use
+`{ git = "https://github.com/querygraph/vermod.git", tag = "v0.1.0" }`
+for both. For local development use `{ path = "../vermod/vermod" }` and
+`{ path = "../vermod/vermod-build" }` respectively. Commit the consumer's
+Cargo.lock. The generator uses slean only at build time.
 
 In `build.rs`, fail the build if any stage fails.
 
@@ -61,7 +68,7 @@ fn main() {
 In the consuming module, include the generated file and call its typed API.
 
 ```rust
-mod rule {
+pub mod rule {
     include!(concat!(env!("OUT_DIR"), "/rule/verified.rs"));
 }
 
