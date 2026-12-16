@@ -33,22 +33,22 @@ sides of the clamp in addition to its bound.
 [Install the bridge](README.md#install-a-release) and keep `vermod-export`
 on PATH, or [build it locally](README.md#build-and-try-it) and set
 `VERMOD_BRIDGE=/absolute/path/to/vermod/_build/vermod-export`.
-Add the project registry to the consuming workspace’s `.cargo/config.toml`.
 
-```toml
-[registries.vermod]
-index = "sparse+https://raw.githubusercontent.com/querygraph/vermod/cargo/"
-```
-
-In the consuming crate’s `Cargo.toml`, use the same source for both crates.
+Use the [runtime](https://crates.io/crates/vermod) and
+[builder](https://crates.io/crates/vermod-build) from crates.io in the
+consuming crate’s `Cargo.toml`.
 
 ```toml
 [dependencies]
-vermod = { version = "=0.1.0", registry = "vermod" }
+vermod = "=0.1.0"
 
 [build-dependencies]
-vermod-build = { version = "=0.1.0", registry = "vermod" }
+vermod-build = "=0.1.0"
 ```
+
+If you started with the [project registry](https://github.com/querygraph/vermod/tree/cargo),
+remove `registry = "vermod"` from both dependencies and run `cargo build`
+to refresh the lockfile. The v0.1.0 archives on both registries are identical.
 
 For Git dependencies, use
 `{ git = "https://github.com/querygraph/vermod.git", tag = "v0.1.0" }`

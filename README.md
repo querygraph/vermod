@@ -28,11 +28,12 @@ share=$(opam var vermod:share)
 vermod-ocaml "$share/Quota.json" --root "$share" --out _build/quota
 ```
 
-Install the Rust CLI from [Vermod’s public Cargo registry](https://github.com/querygraph/vermod/tree/cargo)
-with stable Rust.
+Install the Rust CLI from [crates.io](https://crates.io/crates/vermod-build)
+with stable Rust. The [runtime](https://crates.io/crates/vermod) goes in
+your application’s dependencies.
 
 ```sh
-cargo +stable install --locked --index sparse+https://raw.githubusercontent.com/querygraph/vermod/cargo/ --version 0.1.0 vermod-build
+cargo +stable install --locked --version 0.1.0 vermod-build
 vermod init proofs
 vermod check proofs/module.json --root proofs
 ```
