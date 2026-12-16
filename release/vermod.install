@@ -1,0 +1,15 @@
+bin: [
+  "_build/vermod-export"
+  "bridge/vermod-ocaml"
+]
+share: [
+  "shared/vermod/request.py"
+  "shared/vermod/requests/Quota.json"
+  "shared/examples/verified_access/Quota.lean" {"examples/verified_access/Quota.lean"}
+  "shared/lean-toolchain"
+]
+doc: [
+  "LICENSE"
+  "USAGE.md"
+  "vendor/leanox/NOTICE" {"NOTICE.leanox"}
+]

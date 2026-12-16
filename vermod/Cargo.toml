@@ -3,6 +3,11 @@ name = "vermod"
 version = "0.1.0"
 edition = "2024"
 license = "Apache-2.0"
+description = "Rust runtime and typed boundary for verified Lean modules"
+repository = "https://github.com/querygraph/vermod"
+readme = "README.md"
+keywords = ["lean", "verification", "slean", "oxcaml"]
+categories = ["development-tools", "mathematics"]
 
 [dependencies]
 num-bigint = "0.5"

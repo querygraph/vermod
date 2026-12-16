@@ -10,7 +10,7 @@ const HELP: &str = "vermod init DIR
 vermod check REQUEST [--root DIR] [--prelude FILE] [--backend rust|oxcaml|both] [-j N]
 vermod build REQUEST --out LINK [--root DIR] [--prelude FILE] [--backend rust|oxcaml|both] [-j N]
 vermod compare REPORT.json REPORT.json
-Set VERMOD_BRIDGE to the executable built by make bridge.";
+Install vermod-export via opam or set VERMOD_BRIDGE to its absolute path.";
 
 fn init(dir: &Path) -> Result<()> {
     fs::create_dir(dir).context("init requires a new directory")?;

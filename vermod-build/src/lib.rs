@@ -174,6 +174,23 @@ fn resolve(root: &Path, path: &Path) -> Result<PathBuf> {
     Ok(p)
 }
 
+fn bridge_path() -> Result<PathBuf> {
+    let local = PathBuf::from("_build/vermod-export");
+    let path = if let Some(explicit) = env::var_os("VERMOD_BRIDGE") {
+        PathBuf::from(explicit)
+    } else if local.is_file() {
+        local
+    } else {
+        let path = env::var_os("PATH").unwrap_or_default();
+        env::split_paths(&path)
+            .map(|dir| dir.join("vermod-export"))
+            .find(|file| file.is_file())
+            .context("install the vermod opam package or set VERMOD_BRIDGE to the LeanOx bridge")?
+    };
+    path.canonicalize()
+        .with_context(|| format!("locating {}", path.display()))
+}
+
 pub struct Build {
     pub backend: Backend,
     pub jobs: usize,
@@ -224,11 +241,7 @@ impl Build {
             .machine_nat_max
             .as_deref()
             .unwrap_or("4611686018427387903");
-        let bridge = env::var_os("VERMOD_BRIDGE")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("_build/vermod-export"))
-            .canonicalize()
-            .context("run make bridge and set VERMOD_BRIDGE to its absolute path")?;
+        let bridge = bridge_path()?;
         let rust = self.backend != Backend::OxCaml;
         let ocaml = self.backend != Backend::Rust;
         let mut tmp = tempfile::Builder::new();
@@ -359,6 +372,9 @@ impl Build {
             "invalid module directory"
         );
         println!("cargo:rerun-if-env-changed=VERMOD_BRIDGE");
+        if env::var_os("VERMOD_BRIDGE").is_none() {
+            println!("cargo:rerun-if-env-changed=PATH");
+        }
         let output = PathBuf::from(env::var_os("OUT_DIR").context("missing OUT_DIR")?).join(module);
         self.run(root.as_ref(), manifest.as_ref(), Some(&output), true)?;
         Ok(())

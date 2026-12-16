@@ -3,6 +3,11 @@ name = "vermod-build"
 version = "0.1.0"
 edition = "2024"
 license = "Apache-2.0"
+description = "Build verified Rust and OxCaml libraries from Lean contracts with slean and LeanOx"
+repository = "https://github.com/querygraph/vermod"
+readme = "README.md"
+keywords = ["lean", "verification", "slean", "oxcaml"]
+categories = ["development-tools::build-utils", "command-line-utilities"]
 
 [dependencies]
 slean-kernel = { git = "https://github.com/vjeux/slean.git", rev = "39aa860554a307b9e7ff6fbfa47a20276d771ef7" }

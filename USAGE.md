@@ -30,23 +30,24 @@ sides of the clamp in addition to its bound.
 
 ## Cargo
 
-Build the [bridge](README.md#build-and-try-it) once. Export
+[Install the bridge](README.md#install-a-release) and keep `vermod-export`
+on PATH, or [build it locally](README.md#build-and-try-it) and set
 `VERMOD_BRIDGE=/absolute/path/to/vermod/_build/vermod-export`.
-For a consumer beside the Vermod checkout, use these dependencies in its
-`Cargo.toml`. Adjust relative paths for a nested workspace crate.
+For the v0.1.0 release, use the same source for both crates.
 
 ```toml
 [dependencies]
-vermod = { path = "../vermod/vermod" }
+vermod = { git = "https://github.com/querygraph/vermod.git", tag = "v0.1.0" }
 
 [build-dependencies]
-vermod-build = { path = "../vermod/vermod-build" }
+vermod-build = { git = "https://github.com/querygraph/vermod.git", tag = "v0.1.0" }
 ```
 
-For a remote dependency use `git = "https://github.com/querygraph/vermod.git"`
-and the same reviewed `rev` for both crates in place of each `path`.
-Commit the consumer's Cargo.lock. Pin the checkout that supplies the bridge
-to the same revision. The generator uses slean only at build time.
+For local development, replace the two Git specifications with
+`{ path = "../vermod/vermod" }` and `{ path = "../vermod/vermod-build" }`
+respectively. For crates.io packages, use the matching version string for
+both dependencies. Commit the consumer's Cargo.lock. The generator uses
+slean only at build time.
 
 In `build.rs`, fail the build if any stage fails.
 
@@ -77,7 +78,10 @@ custom `vermod_build::Build` options and the scheduler prelude.
 
 ## OxCaml
 
-With the same request, use the generated interface and implementation together.
+The opam command `vermod-ocaml proofs/module.json --root proofs --out _build/rule`
+runs LeanOx on its own and emits the interface and implementation. The
+Rust CLI also replays the export with slean and writes a report. Use the
+two generated files together.
 
 ```sh
 vermod build proofs/module.json --root proofs --backend oxcaml --out _build/rule

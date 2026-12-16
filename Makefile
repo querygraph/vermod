@@ -10,7 +10,7 @@ export VERMOD_BRIDGE := $(CURDIR)/_build/vermod-export
 export LEANOX_ROOT
 export PATH := $(PATH):$(HOME)/.elan/bin
 
-.PHONY: all bootstrap bridge test cli conformance
+.PHONY: all bootstrap bridge bridge-archive test cli conformance
 all: bridge cli
 
 bootstrap:
@@ -21,6 +21,10 @@ bootstrap:
 bridge:
 	@test "$$(git -C "$(LEANOX_ROOT)" rev-parse HEAD)" = "$(LEANOX_REV)" || { echo 'Set LEANOX to the pinned checkout or run make bootstrap LEANOX=.deps/leanox'; exit 1; }
 	git -C "$(LEANOX_ROOT)" diff --exit-code HEAD -- lib runtime tools dune-project
+	$(MAKE) bridge-archive
+
+# The opam distribution includes the pinned sources and runs inside its switch.
+bridge-archive:
 	cd "$(LEANOX_ROOT)" && $(OPAM) dune build --profile release lib/leanox_core.cmxa lib/leanox.cmxa
 	mkdir -p _build
 	echo 'let revision = "$(LEANOX_REV)"' > _build/version.ml

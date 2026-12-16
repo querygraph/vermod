@@ -15,6 +15,29 @@ with slean, audits the checked declarations and lowers executable terms.
 Both outputs use the same Lean files. No Lean or OxCaml process runs inside
 the deployed Rust application.
 
+## Install a release
+
+In an [OxCaml switch](https://oxcaml.org/get-oxcaml/) with Python 3.10+
+and OCaml 5.4, install the bridge and try the bundled example.
+
+```sh
+opam repository add vermod 'git+https://github.com/querygraph/vermod.git#opam' --rank=-1
+opam install vermod.0.1.0
+eval "$(opam env)"
+share=$(opam var vermod:share)
+vermod-ocaml "$share/Quota.json" --root "$share" --out _build/quota
+```
+
+For the Rust CLI, install from the release tag with stable Rust.
+
+```sh
+cargo +stable install --locked --git https://github.com/querygraph/vermod.git --tag v0.1.0 vermod-build
+vermod init proofs
+vermod check proofs/module.json --root proofs
+```
+
+See [Cargo integration](USAGE.md#cargo) and [release packaging](release/README.md).
+
 ## Build and try it
 
 Use a Unix host, stable Rust via rustup, Python 3.10+, and an OxCaml
