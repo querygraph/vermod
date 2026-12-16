@@ -1,0 +1,12 @@
+roles:
+  - name: keeper
+    permissions: [read, write, delete]
+    resources: ["memory/**"]
+  - name: reader
+    permissions: [read]
+    resources: ["memory/user:alice/**"]
+assignments:
+  - subject: "agent:keeper"
+    roles: [keeper]
+  - subject: "agent:reader"
+    roles: [reader]

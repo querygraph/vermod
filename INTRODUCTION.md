@@ -30,6 +30,8 @@ You can read straight through without installing anything. The complete
 [Lean file](examples/recall/Recall.lean), [OCaml client](examples/recall/client.ml)
 and [Rust client](examples/recall/client.rs) fit in one directory.
 [Run the experiment](#run-the-experiment) whenever you like.
+Then try [TypeSec 1.0.0 Spinoza](#typesec-100-spinoza) with a real vault
+and a Python client.
 
 For a slower introduction to Lean, join Dudley in
 [*Functional Programming in Lean for Functional Programmers*, edition 2D](https://firstpair.org/read/fpilfp/2d/).
@@ -76,8 +78,8 @@ second category.
 | No | Search | Suppress the result entirely |
 
 These are the decisions behind TypeSec's
-[Rust](https://github.com/querygraph/typesec/blob/2a11304fdbbcf54f126ea04d6675c62528446371/crates/typesec-memory/src/vault/visibility.rs)
-and [OCaml](https://github.com/querygraph/typesec/blob/2a11304fdbbcf54f126ea04d6675c62528446371/oxcaml/memory/visibility.ml)
+[Rust](https://github.com/querygraph/typesec/blob/v1.0.0/crates/typesec-memory/src/vault/visibility.rs)
+and [OCaml](https://github.com/querygraph/typesec/blob/v1.0.0/oxcaml/memory/visibility.ml)
 memory filters. Our teaching version gives selection its own two-case
 type and leaves the database out. For the larger design, see the
 [TypeSec book](https://firstpair.org/read/typesec/), especially
@@ -178,7 +180,7 @@ function has infinitely many input pairs.
 ## The label on a summary
 
 Suppose the agent combines two notes into a summary. TypeSec orders the
-[privacy labels](https://github.com/querygraph/typesec/blob/2a11304fdbbcf54f126ea04d6675c62528446371/crates/typesec-memory/src/label.rs)
+[privacy labels](https://github.com/querygraph/typesec/blob/v1.0.0/crates/typesec-memory/src/label.rs)
 as `Public < Internal < Sensitive < Secret`. Give them ranks 0, 1, 2 and
 3. A summary of notes at 1 and 3 needs rank 3. Anyone cleared for the
 summary must be cleared for both sources. Taking the higher rank also
@@ -477,6 +479,215 @@ returned IDs unchanged for every limit. That stronger law would require
 a new proof. Ranking, storage and timing would still deserve their own
 review.
 
+## TypeSec 1.0.0 Spinoza
+
+> **Dudley** — That little function of yours took a list of pairs. I
+> don't have a list of pairs. I've got a search box and
+> somebody else's memory vault. Where do the pairs come from?
+
+Let's follow a real read through [TypeSec 1.0.0, **Spinoza**](https://github.com/querygraph/typesec/releases/tag/v1.0.0).
+The [TypeSec book](https://firstpair.org/read/typesec/) calls the memory
+system *Marciana*. We'll try two of its interfaces. First we'll use
+[typed capabilities](https://firstpair.org/read/typesec/chapters/chapter-010.html#memory-is-a-resource)
+to read a vault directly. Then we'll submit the
+[agent's tool calls](https://firstpair.org/read/typesec/chapters/chapter-010.html#the-guarded-agent-surface)
+from Rust, OCaml and Python.
+
+The [worked examples](examples/spinoza/README.md) import the released
+packages from crates.io, opam and the Python source distribution. Run
+`make spinoza` after the [one-time setup](examples/spinoza/README.md#run-it).
+Everything happens in memory. No account, model or running server is needed.
+
+### Which decisions did Spinoza prove?
+
+The release includes two Lean modules for memory. We check the
+[same files](examples/spinoza/proofs) here. `Labels` supplies the
+comparison that our teaching example took as an input.
+
+```lean
+def withinLimit (level ceiling : Nat) : Bool :=
+  if level ≤ ceiling then true else false
+```
+
+`Visibility` first checks eligibility. It asks five
+questions in order. Is the note in this space? Does it pass quarantine? Is it valid
+at the requested time? Has it expired? Is this purpose allowed? The first
+failure determines the reason. Notice the direction of the fourth question.
+
+```lean
+theorem pastRetention (p : Bool) :
+    checkRecord true true true true p = Verdict.expired := by rfl
+```
+
+Read the fourth `true` as “expired.” By the time we get there, `p` can
+be anything. A permitted purpose cannot rescue an expired note. The proof
+works for the same reason `readable` did.
+
+For an eligible record, Spinoza encodes our `Scan` as `report = true`
+and `Search` as `report = false`.
+
+```lean
+def disclose (within report : Bool) : Disclosure :=
+  if within then .reveal else if report then .redact else .suppress
+```
+
+Now we can build one of Dudley's pairs. A has label `Internal` (rank 1).
+The reader asks for `Public` (rank 0). Since `withinLimit 1 0` returns
+`false`, the pair is `(A, false)`. A search uses `disclose false false`,
+so we skip A. What happens to the next record?
+
+## The one-slot test in a real vault
+
+Our [policy](examples/spinoza/policy.yaml) gives `agent:keeper` read,
+write and delete permissions under `memory/**`. It gives `agent:reader`
+read permission under `memory/user:alice/**`. Use Alice's profile space
+and request the two capabilities in [Rust](examples/spinoza/src/main.rs).
+
+```rust
+let space = MemorySpace::new("user:alice", "profile");
+let write: Capability<CanWrite, MemorySpace> =
+    mint_capability(engine, "agent:keeper", &space).unwrap();
+let read: Capability<CanRead, MemorySpace> =
+    mint_capability(engine, "agent:reader", &space).unwrap();
+```
+
+In [OCaml](examples/spinoza/client.ml) a small helper supplies the same
+engine and space to `Capability.mint`. Read `Perm.read Vault.cap` as
+“a vault capability indexed by read permission.”
+
+```ocaml
+let write : Perm.write Vault.cap = mint Perm.write "agent:keeper" in
+let read : Perm.read Vault.cap = mint Perm.read "agent:reader" in
+```
+
+The keeper saves “B: pistachio” at `Public`, then “A: pistachio” at
+`Internal`. We use the write capability for both calls. The in-memory
+store returns recent records first. We check the order by searching at
+`Internal` and seeing A, then B. Now repeat the search at `Public`.
+
+```rust
+query.limit = Some(1);
+let result = vault.recall::<Public>(&space, &read, query, &ctx).unwrap();
+```
+
+```ocaml
+let query = { query with limit = Some 1 } in
+let result = unwrap (Vault.recall vault space read query ctx Label.public) in
+```
+
+In Rust, `::<Public>` supplies a type argument. In OCaml, `Label.public`
+is a value whose type carries the clearance. Pass `write` in place of
+`read` and either compiler will object. Pass the right capability and
+both vaults return **B alone**, with no redacted stub for A. The clients
+check the actual record IDs.
+
+> **Dudley** — I see two decisions hiding in that one line. Am I allowed
+> in Alice's drawer? And once I'm in, which notes can I see?
+
+Exactly. The role policy answers the first. The clearance and the mode
+of selection help answer the second. In a deployed service the host must
+bind the subject to an authenticated identity and set the maximum
+clearance. This exercise supplies the identities itself.
+
+## Espresso in three languages
+
+Now use the book's agent interface. Each client gets a fresh vault.
+The reader tries to write and is denied. The keeper remembers “Alice
+prefers espresso.” A tool write like this starts at `Internal`.
+The reader can ask about Alice, but a request for Bob's profile fails
+even before we get to disclosure.
+
+The runner sends the same requests to each client. The Rust and OCaml
+clients turn each request into a tool call. The router looks up the
+operation, obtains the corresponding capability and calls the vault.
+Here is the Rust call.
+
+```rust
+router.handle(subject, &call, &ctx)
+```
+
+OCaml names the subject argument and supplies an empty request context.
+
+```ocaml
+Memory.Router.handle router ~subject call Policy.empty_context
+```
+
+Spinoza's Python package offers the same operations as methods. Try
+this from the repository root using `_build/spinoza/venv/bin/python`
+after the build.
+
+```python
+import json
+from typesec import MemoryGate
+
+gate = MemoryGate.from_file("examples/spinoza/policy.yaml")
+space = "memory/user:alice/profile"
+note = gate.remember("agent:keeper", space,
+                     "Alice prefers espresso", kind="profile")
+
+def read(ceiling, word=None):
+    reply = gate.recall("agent:reader", space,
+                        query=word, clearance=ceiling)
+    return json.loads(reply)
+
+assert read("internal", "espresso")["hits"][0]["id"] == note
+assert read("public")["redacted"] == [{"id": note, "label": "internal"}]
+assert read("public", "espresso") == read("public", "latte") == {
+    "hits": [], "redacted": []
+}
+```
+
+`MemoryGate` loads the native OxCaml runtime through Python's `ctypes`.
+Its `recall` method returns a JSON string. The assertions inspect the
+decoded reply. This API lets us exercise the policy and disclosure cases.
+The one-slot test uses the typed vaults because this version of
+`MemoryGate.recall` has no limit argument.
+
+## What three matching answers tell us
+
+Keep the role, note and space fixed. Change only the requested clearance
+and the query. Here are the observations from all three clients.
+
+| Ceiling | Query | Hits | Redacted |
+| --- | --- | --- | --- |
+| Internal | No filter | Alice prefers espresso | None |
+| Public | No filter | None | ID and label |
+| Internal | espresso | Alice prefers espresso | None |
+| Public | espresso | None | None |
+| Public | latte | None | None |
+
+In the fourth row the hidden record matches. In the fifth it doesn't.
+The public caller sees the same empty reply. The internal search is a
+positive control. It catches an implementation that simply disables
+search and returns nothing every time.
+
+> **Dudley** — If Python's phoning the same fellow as OCaml, do I
+> really get three votes?
+>
+> **Me** — You get a test of the phone. Pass `query` and `clearance`
+> in the wrong order and the Python call can disagree even though
+> the OCaml code is perfectly sound.
+
+Here's how the [runner](examples/spinoza/check.py) connects the parts.
+
+1. It checks both generated libraries against 16 ordered label pairs,
+   32 combinations of eligibility facts and four disclosure cases. For
+   every label pair the clients also call their installed TypeSec
+   library's comparison and join.
+2. It runs the one-slot test on the two installed typed vaults. The Lean
+   theorem about a single decision leaves pagination to the host.
+3. It uses the checked comparison and disclosure results to predict the
+   shape of the tool replies. The three clients receive only the requests.
+   Each vault generates its own ID. The runner compares complete replies
+   against the expected fields, using the ID from that vault's write.
+
+Spinoza's [release process](https://github.com/querygraph/typesec/blob/v1.0.0/docs/formal-verification.md#verified-modules-for-memory)
+turns the finite decision tables into exhaustive matches in Rust and
+OCaml. Rebuilding the contracts here gives us a way to check the public
+APIs against the source laws. An error in the shared policy, the facts
+fed into the decision, or the translation could still matter. Equal
+JSON replies also leave timing and other observable effects open.
+
 ## The next change request
 
 Dudley has turned over the napkin. On the back he's written
@@ -531,7 +742,7 @@ That's a practical division of the maintenance work.
   Lean's own [*Theorem Proving in Lean 4*](https://lean-lang.org/theorem_proving_in_lean4/Propositions-and-Proofs/)
   develops the logic behind those steps.
 - **Trace the real application.** Follow [TypeSec's memory chapter](https://firstpair.org/read/typesec/chapters/chapter-010.html#labels-travel-with-content)
-  into [`recall_at`](https://github.com/querygraph/typesec/blob/2a11304fdbbcf54f126ea04d6675c62528446371/crates/typesec-memory/src/vault.rs#L370-L405).
+  into [`recall_at`](https://github.com/querygraph/typesec/blob/v1.0.0/crates/typesec-memory/src/vault.rs#L370-L405).
   Find the lines that choose a disclosure mode and clear the store's limit.
 - **Try your own module.** The [consumer guide](USAGE.md) covers Cargo,
   OCaml and comparing reports. The [design](shared/vermod/DESIGN.md)

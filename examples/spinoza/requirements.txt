@@ -1,0 +1,2 @@
+# TypeSec 1.0.0 Spinoza, source distribution from the tagged release.
+typesec @ https://github.com/querygraph/typesec/releases/download/v1.0.0/typesec-1.0.0.tar.gz#sha256=9873158c725e70554f8f4ae2cb820ddd192cd662713daa7fc6261cdcdc7ab4a5

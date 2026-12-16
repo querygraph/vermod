@@ -8,6 +8,11 @@ Follow Dudley through a TypeSec search where even a redacted result can
 give away the answer. Run the [example](examples/recall) with `make intro`
 after [setup](#build-and-try-it).
 
+[TypeSec 1.0.0 Spinoza](INTRODUCTION.md#typesec-100-spinoza) takes the same
+question to a real memory vault. [Set up the release](examples/spinoza/README.md#run-it)
+and run `make spinoza` to compare the Lean decisions with the published Rust,
+OCaml and Python APIs.
+
 | Host | Build path | Client |
 | --- | --- | --- |
 | Rust | [slean kernel, audit and generator](vermod-build/src) plus [runtime](vermod/src) | [Cargo build script](conformance/build.rs) and [typed calls](conformance/tests/generated.rs) |

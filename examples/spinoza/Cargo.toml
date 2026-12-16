@@ -1,0 +1,15 @@
+[workspace]
+
+[package]
+name = "vermod-spinoza"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+serde_json = "1"
+typesec-agent = "=1.0.0"
+typesec-core = "=1.0.0"
+typesec-memory = { version = "=1.0.0", features = ["agent"] }
+typesec-rbac = "=1.0.0"
+vermod = "=0.1.0"

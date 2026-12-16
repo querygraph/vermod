@@ -64,3 +64,27 @@ test: conformance consumer intro
 .PHONY: consumer
 consumer: all
 	python3 -B tests/consumer.py
+
+# Optional companion to the introduction. Uses the published Spinoza APIs.
+SPINOZA := $(CURDIR)/_build/spinoza
+.PHONY: spinoza
+spinoza: all $(SPINOZA)/venv/.installed
+	@test "$$($(OPAM) ocamlfind query -format '%v' typesec.memory)" = "1.0.0" || \
+	  { echo 'Install typesec.1.0.0 in $(SWITCH) as described in examples/spinoza/README.md'; exit 1; }
+	@set -e; for name in Labels Visibility; do \
+	  (cd examples/spinoza/proofs && lean "$$name.lean"); \
+	  "$${CARGO_TARGET_DIR:-target}/debug/vermod" build "examples/spinoza/proofs/$$name.json" \
+	    --root examples/spinoza/proofs --backend both --out "$(SPINOZA)/$$name"; \
+	  for ext in ml mli; do cp "$(SPINOZA)/$$name/verified.$$ext" "$(SPINOZA)/$$name.$$ext"; done; \
+	done
+	cp examples/spinoza/client.ml "$(SPINOZA)/"
+	cd "$(SPINOZA)" && $(OPAM) ocamlfind ocamlopt -package typesec.memory,zarith -linkpkg \
+	  Labels.mli Labels.ml Visibility.mli Visibility.ml client.ml -o ocaml
+	SPINOZA_OUT="$(SPINOZA)" $(CARGO) build --locked --manifest-path examples/spinoza/Cargo.toml \
+	  --target-dir "$(SPINOZA)/cargo"
+	"$(SPINOZA)/venv/bin/python" -I examples/spinoza/check.py
+
+$(SPINOZA)/venv/.installed: examples/spinoza/requirements.txt
+	python3 -m venv "$(SPINOZA)/venv"
+	TYPESEC_OPAM_SWITCH="$(SWITCH)" "$(SPINOZA)/venv/bin/python" -m pip install -r $<
+	touch "$@"
