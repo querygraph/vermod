@@ -11,9 +11,11 @@ OxCaml libraries from [one build request](shared/vermod/requests/Quota.json).
 Vermod implements the **one elaboration, two kernels** path in the
 [shared design](shared/vermod/DESIGN.md). LeanOx elaborates the source and
 checks its environment. Rust independently replays the complete export
-with slean, audits the checked declarations and lowers executable terms.
-Both outputs use the same Lean files. No Lean or OxCaml process runs inside
-the deployed Rust application.
+with the kernel from [slean](https://github.com/vjeux/slean), a Lean
+implementation in Rust by [@vjeux](https://github.com/vjeux). Vermod audits
+the checked declarations and lowers executable terms. Both outputs use the
+same Lean files. No Lean or OxCaml process runs inside the deployed Rust
+application.
 
 ## Install a release
 
