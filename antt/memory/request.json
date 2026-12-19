@@ -1,0 +1,26 @@
+{
+  "schema": "vermod.memory.1",
+  "pair": [
+    "rattle",
+    "vox"
+  ],
+  "rattle": "3237c1496bb7566637d2bacf51c67d8c984d4e56",
+  "vox": "0.3.0",
+  "policy": {
+    "noAxioms": true,
+    "allow": []
+  },
+  "inputs": {
+    "BUILD.bazel": "4c0b0716a97f7c856def9872db20241d900f6dae9203425a2653a3d6aaa93c68",
+    "src/lib.rt": "a67d64a580ba0e0656fa0abdd462f950804aea608fa7230fc5f631cdbb71971c",
+    "proofs/Lib.antt": "24e82b583806c68ea74ac941ecfc520565b0177c4fa8bf7edc2d8073eaa7659f",
+    "specs/Lib.antt": "73771deec49f4c862b07c13030184c10daff99ccfeeea1f50befce4e2bd7f7dc",
+    "Law.antt": "2c33b7e11ef35f26befbe5fdea76a7ee73361720acd9422f0fc36f4f5a61d14e",
+    "observe.ml": "1cb38275fd52a8ba0e5da78c49ae53733b288bf0a31d1d5b94d92409de69cb48",
+    "observe.rs": "8fd550f6d8cd04a6aa29373bae6e1271dc4cf547961d1fd6c354c4a7a74bd1fa",
+    "check/BUILD.bazel": "3a2806c7bf79b5cc0b7704ab49dffded8dffcb462185b02ccd7781f03de53927"
+  },
+  "statements": {
+    "law": "((x : \"vox.Clearance\") → (y : \"vox.Clearance\") → \"std.Path.◌≡◌\" {0} (\"std.Bool.Bool\" × \"vox.Clearance\") (\"vox.labelsTable\" x y) (\"vox.labelsBy\" \"vox.Clearance\" (\"vox.within\" x y) x y)) × ((i : \"std.Bool.Bool\") → (u : \"std.Bool.Bool\") → (v : \"std.Bool.Bool\") → (e : \"std.Bool.Bool\") → (a : \"std.Bool.Bool\") → \"std.Path.◌≡◌\" {0} \"vox.Verdict\" (\"vox.verdictTable\" i u v e a) (\"vox.refuseBy\" \"vox.Verdict\" \"vox.tsOutside\" \"vox.tsQuarantined\" \"vox.tsInvalid\" \"vox.tsExpired\" \"vox.tsDenied\" \"vox.tsVisible\" i u v e a)) × ((fits : \"std.Bool.Bool\") → (report : \"std.Bool.Bool\") → \"std.Path.◌≡◌\" {0} \"vox.Disclosure\" (\"vox.disclosureTable\" fits report) (\"vox.discloseBy\" \"vox.Disclosure\" \"vox.tsSuppress\" \"vox.tsRedact\" \"vox.tsReveal\" fits report))"
+  }
+}

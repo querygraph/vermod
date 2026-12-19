@@ -8,7 +8,7 @@
   "cover": "docs/book/cover.md",
   "headboardImage": "cover/vermod-headboard.png",
   "stem": "vermod",
-  "version": { "source": "literal", "value": "1.2.0" },
+  "version": { "source": "literal", "value": "1.3.0" },
   "edition": "full",
   "dist": "docs/book/dist",
   "buildDir": "docs/book/build",

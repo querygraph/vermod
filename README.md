@@ -1,7 +1,9 @@
 # Vermod
 
-Write a pure component and its laws once in Lean. Generate typed Rust and
-OxCaml libraries from [one build request](shared/vermod/requests/Quota.json).
+Vermod builds checked Rust and OxCaml modules. Start with
+[one Lean request](shared/vermod/requests/Quota.json) using slean and
+LeanOx, or check the TypeSec memory policy through the
+[Rattle and Vox pair](antt/README.md) using a shared AnTT specification.
 
 [Read the book on First Pair](https://firstpair.org/books/vermod/) ·
 [Online](https://firstpair.org/read/vermod/) ·
@@ -23,15 +25,24 @@ two clerks find visible matches in the wrong order. Link the generated
 policy with [Vox](https://github.com/querygraph/vox) parallel arrays.
 After installing `aurox`, run `make intro-vox` to test two working callers
 and two that lose a result. Then [change a disclosure decision](INTRODUCTION.md#would-we-catch-a-wrong-stamp)
-in [Vox 0.2.0](https://github.com/querygraph/vox/releases/tag/v0.2.0).
+in [Vox 0.3.0](https://github.com/querygraph/vox/releases/tag/v0.3.0).
 The same IDs come back, but Vox catches the error in the generated table.
+
+**Two paths for the same 52 decisions.** The
+[new chapter](INTRODUCTION.md#one-rule-in-two-programs) follows a
+quarantined record through both pairs. After [tool setup](antt/README.md),
+`make antt-test` checks the Rattle implementation, the emitted tables
+and the parallel OxCaml caller, then rejects three deliberate mistakes.
+The AnTT path runs independently of Lean.
 
 | Host | Build path | Client |
 | --- | --- | --- |
 | Rust | [slean kernel, audit and generator](vermod-build/src) plus [runtime](vermod/src) | [Cargo build script](conformance/build.rs) and [typed calls](conformance/tests/generated.rs) |
 | OxCaml | [LeanOx bridge](bridge/export.ml) or [upstream Dune adapter](https://github.com/querygraph/leanox/blob/58f7c4283a417af584f0726be14c4af596cbbfee/tools/vermod_leanox.py) | [OCaml client](https://github.com/querygraph/leanox/blob/58f7c4283a417af584f0726be14c4af596cbbfee/examples/verified_access/client.ml) |
+| Rust with Rattle | [Total functions](antt/memory/src/lib.rt) and a [closed client](antt/tables.py) | [Generated Rust table and observer](antt/memory/observe.rs) |
+| OxCaml with Vox | [The same specification](antt/memory/specs/Lib.antt) and [the law](antt/memory/Law.antt) | [The typed search client](https://github.com/querygraph/vox/blob/314423098863f3be9ec26b4fd056c1e8dbf43558/examples/typesec/recall.ml) |
 
-Vermod implements the **one elaboration, two kernels** path in the
+Vermod’s Lean backend implements the **one elaboration, two kernels** path in the
 [shared design](shared/vermod/DESIGN.md). LeanOx elaborates the source and
 checks its environment. Rust independently replays the complete export
 with the kernel from [slean](https://github.com/vjeux/slean), a Lean

@@ -1,0 +1,33 @@
+// Rattle verifies these functions against specs/Lib.antt. The Rust
+// observer compiles the same bodies with the contract lines removed.
+
+#[total]
+pub fn labels(x: u8, y: u8) -> (bool, u8)
+    ensures { result ≡ specs.labelsBy (leb x y) x y }
+{
+    if x <= y { (true, y) } else { (false, x) }
+}
+
+pub enum Verdict { Outside, Quarantined, Invalid, Expired, Denied, Visible }
+
+#[total]
+pub fn verdict(inside: bool, unrestricted: bool, valid: bool, expired: bool, allowed: bool) -> Verdict
+    ensures { result ≡ specs.refuseBy types.Outside types.Quarantined types.Invalid types.Expired types.Denied types.Visible inside unrestricted valid expired allowed }
+{
+    if !inside { return Verdict::Outside; }
+    if !unrestricted { return Verdict::Quarantined; }
+    if !valid { return Verdict::Invalid; }
+    if expired { return Verdict::Expired; }
+    if !allowed { return Verdict::Denied; }
+    Verdict::Visible
+}
+
+pub enum Disclosure { Suppress, Redact, Reveal }
+
+#[total]
+pub fn disclosure(fits: bool, report: bool) -> Disclosure
+    ensures { result ≡ specs.discloseBy types.Suppress types.Redact types.Reveal fits report }
+{
+    if fits { return Disclosure::Reveal; }
+    if report { Disclosure::Redact } else { Disclosure::Suppress }
+}

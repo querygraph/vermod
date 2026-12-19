@@ -1,0 +1,21 @@
+from std.Bool use Bool, cond
+
+-- Constructor arguments let Rattle and Vox instantiate these same
+-- definitions at their own result types, without exchanging tags.
+abbrev pub labelsBy : {A : Type 0} → Bool → A → A → Bool × A
+labelsBy fits x y = (fits, cond fits y x)
+
+abbrev pub refuseBy : {A : Type 0} → A → A → A → A → A → A →
+  Bool → Bool → Bool → Bool → Bool → A
+refuseBy argOut argQuarantined argInvalid argStale argDenied argVisible
+    argInside argUnrestricted argValid argExpired argAllowed =
+  cond argInside
+    (cond argUnrestricted
+      (cond argValid (cond argExpired argStale (cond argAllowed argVisible argDenied))
+        argInvalid)
+      argQuarantined)
+    argOut
+
+abbrev pub discloseBy : {A : Type 0} → A → A → A → Bool → Bool → A
+discloseBy argSuppress argRedact argReveal argFits argReport =
+  cond argFits argReveal (cond argReport argRedact argSuppress)

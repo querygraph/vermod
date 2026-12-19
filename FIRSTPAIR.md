@@ -25,7 +25,7 @@ make intro-vox spinoza LEANOX=.deps/leanox
 "$HOME/src/firstpair/publishing/scripts/build-library-book.sh" --repo-root "$PWD"
 ```
 
-The Vox chapter uses [Aurox 0.2.0](https://github.com/querygraph/vox/tree/v0.2.0)
+The Vox chapter uses [Aurox 0.3.0](https://github.com/querygraph/vox/tree/v0.3.0)
 in the same OxCaml switch. `intro-vox` runs the original tutorial,
 two working parallel callers and two deliberately broken callers. Check
 the [published Vox Guide](https://firstpair.org/read/vox/) before
@@ -40,6 +40,12 @@ chapters and link to the exact source revision. It checks the PDF, EPUB,
 web readers and version marker in `docs/book/dist`. Keep the generated
 books and scratch directory out of Git.
 
+For the Rattle and Vox chapter, follow [the Linux setup](antt/README.md)
+and run `make antt-test RECALL=../typesec/oxcaml/vox/recall.ml`.
+Compare the 52 observations, the two checked-in TypeSec tables,
+the generated Rattle client and the additional AnTT law. Keep the
+original Lean tests in the release checklist.
+
 ## Publish
 
 Build again from the final clean, pushed commit, including any textpack
@@ -53,8 +59,8 @@ publish_vermod_book() {
   npm run library:publish -- "$repo" \
     --title "Verified Modules in Lean, OCaml, and Rust" \
     --kicker "Programming with proofs" \
-    --description "Can an empty search result give away a secret? Follow Dudley from a four-case Lean proof to working Rust and OCaml programs. Test TypeSec’s memory vault from Python, then combine Vermod decisions with Vox parallel arrays." \
-    --tags "Lean,OCaml,Rust,Python,TypeSec,Vox,OxCaml,AnTT,Formal verification" \
+    --description "Can an empty search result give away a secret? Follow Dudley into a TypeSec memory vault. Compare slean and LeanOx with Rattle and Vox as they check the same 52 decisions, then search a frozen ranking in parallel." \
+    --tags "Lean,OCaml,Rust,Python,TypeSec,Vox,OxCaml,AnTT,Rattle,Formal verification" \
     --lang en "$@"
 }
 publish_vermod_book --dry-run --no-build --no-smoke --no-deploy --no-icloud

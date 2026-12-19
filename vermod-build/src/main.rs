@@ -9,6 +9,8 @@ use vermod_build::{Backend, Build};
 const HELP: &str = "vermod init DIR
 vermod check REQUEST [--root DIR] [--prelude FILE] [--backend rust|oxcaml|both] [-j N]
 vermod build REQUEST --out LINK [--root DIR] [--prelude FILE] [--backend rust|oxcaml|both] [-j N]
+vermod antt check --client recall.ml [--rust FILE] [--oxcaml FILE] [-j N]
+vermod antt build --client recall.ml --out LINK [--rust FILE] [--oxcaml FILE] [-j N]
 vermod compare REPORT.json REPORT.json
 Install vermod-export via opam or set VERMOD_BRIDGE to its absolute path.";
 
@@ -56,6 +58,23 @@ fn main() -> Result<()> {
     if matches!(command.as_str(), "" | "--help" | "-h") {
         println!("{HELP}");
         return Ok(());
+    }
+    if command == "antt" {
+        let local = Path::new(env!("CARGO_MANIFEST_DIR")).join("../bridge/vermod-antt");
+        let tool = env::var_os("VERMOD_ANTT")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| {
+                if local.is_file() {
+                    local
+                } else {
+                    PathBuf::from("vermod-antt")
+                }
+            });
+        let status = std::process::Command::new(tool)
+            .args(args)
+            .status()
+            .context("install vermod-antt or set VERMOD_ANTT to its full path")?;
+        std::process::exit(status.code().unwrap_or(1));
     }
     let first = args.next().context(HELP)?;
     if command == "init" {

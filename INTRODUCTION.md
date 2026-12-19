@@ -798,7 +798,7 @@ You can solve the problem without it.
 
 ### What did we verify?
 
-| Question | Vermod | Vox |
+| Question | Vermod’s Lean path | Vox |
 | --- | --- | --- |
 | What do I write first? | A Lean function and laws about its result | An OxCaml implementation and its contract |
 | How does the code get to the client? | Generate Rust or OCaml from checked declarations | Link the ordinary native OxCaml library |
@@ -827,7 +827,7 @@ because the order is easy to see.
 ### Try both schedules
 
 Use the same OxCaml switch as before. From the Vermod checkout, with
-[Vox 0.2.0 alongside it](https://github.com/querygraph/vox/tree/v0.2.0),
+[Vox 0.3.0 alongside it](https://github.com/querygraph/vox/tree/v0.3.0),
 run the following after the earlier bootstrap.
 
 ```sh
@@ -868,7 +868,7 @@ let matches ?pool ~jobs ~grain ~limit rows =
 ```
 
 This time Aurox owns the loop that counts the answers. The
-[Vox proof](https://github.com/querygraph/vox/blob/v0.2.0/vox/proofs/Selection.antt)
+[Vox proof](https://github.com/querygraph/vox/blob/v0.3.0/vox/proofs/Selection.antt)
 called `search_hidden` gives us the stronger law we wanted. Insert
 any number of suppressed decisions. If every original decision
 keeps its value and relative order, the returned IDs stay the same
@@ -889,7 +889,7 @@ of one. A library cannot return a row the index never sent it.
 > **Dudley** — Suppose I stamp A *redacted*. I throw it away anyway.
 > You still get B. How will you catch me?
 
-That’s exactly the problem in the [TypeSec caller](https://github.com/querygraph/vox/blob/v0.2.0/examples/typesec/recall.ml).
+That’s exactly the problem in the [TypeSec caller](https://github.com/querygraph/vox/blob/v0.3.0/examples/typesec/recall.ml).
 Look at the last step of its decision.
 
 ```ocaml
@@ -903,7 +903,7 @@ match exists. A redacted stub would give the game away. The caller
 discards both stamps, so even a perfect test of the returned IDs
 would miss Dudley’s swap.
 
-Vermod starts with the law in Lean. Vox 0.2.0 starts a second check
+Here Vermod starts with the law in Lean. Vox starts a second check
 at the [OCaml module generated for TypeSec](https://github.com/querygraph/typesec/blob/6ba64579cceea250aad82f185971285736a59887/oxcaml/memory/verified.ml).
 It reads the typed matches from the native build. AnTT checks all
 16 pairs of labels, 32 combinations of eligibility facts and four
@@ -915,17 +915,18 @@ sends an edited copy to the checker. The file on disk stays intact.
 
 ```sh
 cd ../vox
+export PATH="$PWD/aurox:$PATH"
 file=examples/typesec/verified.ml
 sed 's/false, false -> Suppress/false, false -> Redact/' "$file" |
-  aurox/vox diagnose "$file" --stdin
+  vox diagnose "$file" --stdin
 ```
 
 Expect `V103` and the two inputs. Now ask what the table buys
 the caller. In the same directory, run
 
 ```sh
-aurox/vox explain decision_iff
-aurox/vox explain recall_hidden
+vox explain decision_iff
+vox explain recall_hidden
 ```
 
 The first claim tells us exactly when a row produces an ID. It
@@ -936,12 +937,193 @@ the ranking. Every visible prefix stays the same, even if B occurs
 twice. Try replacing the first B with another A. That’s a deletion
 of a visible row, and the claim no longer applies.
 
-[Replay the AnTT proofs](https://firstpair.org/read/vox/chapters/chapter-009.html)
+[Replay the AnTT proofs](https://firstpair.org/read/vox/)
 with `make vox-recall JOBS=8` and the Vox proof tools. The two
 checks meet at the generated OCaml. Vox checks its own model of
 that code. It doesn’t import Vermod’s Lean proof. We still depend
 on the translation, the truth of the facts and the order supplied
 by the index. Neither argument settles what a stopwatch could reveal.
+
+## One rule in two programs
+
+> **Dudley** — Our clerk has put a note in quarantine. I can still
+> read it if the ink is dry, can’t I?
+>
+> **Me** — It belongs to the right customer, the ink is dry, it hasn’t
+> expired and the purpose is allowed. Which box didn’t you tick?
+>
+> **Dudley** — The one that says I may open the envelope.
+
+Call the five answers `inside`, `unrestricted`, `valid`, `expired`
+and `allowed`. Dudley has supplied `true, false, true, false, true`.
+The answer must be `Quarantined`. That one row gives us a useful
+way to compare Vermod’s two pairs of tools.
+
+| Question | slean and LeanOx | Rattle and Vox |
+| --- | --- | --- |
+| What do we write? | A function and its laws in Lean | A Rattle function, an OxCaml caller and a shared rule in AnTT |
+| Where does Rust enter? | slean checks the Lean export. Vermod generates Rust. | Rattle proves a contract on a Rust dialect. A closed program checks the emitted answers. |
+| Where does OxCaml enter? | LeanOx checks declarations and the bridge produces OCaml. | Vox reads the typed matches and the caller’s actual arguments and branches. |
+| What meets at the boundary? | Generated modules observed on the same inputs | Two checks against the same AnTT definitions and the same finite observations |
+
+The first pair supports the general requests we used earlier. The
+second currently supports the three [TypeSec memory decisions](antt/memory/).
+Both can produce the exact Rust and OxCaml tables that TypeSec ships.
+No Lean process runs when we choose the second pair alone.
+
+### Read a promise in Rattle
+
+Here is the part of [the Rattle implementation](antt/memory/src/lib.rt)
+that gets Dudley into trouble.
+
+```rust
+    if !inside { return Verdict::Outside; }
+    if !unrestricted { return Verdict::Quarantined; }
+    if !valid { return Verdict::Invalid; }
+    if expired { return Verdict::Expired; }
+    if !allowed { return Verdict::Denied; }
+    Verdict::Visible
+```
+
+`#[total]` asks Rattle to check termination and absence of panics.
+The `ensures` clause additionally promises that the answer equals
+`specs.refuseBy` applied to six possible outcomes and those five
+facts. [The proof file](antt/memory/proofs/Lib.antt) selects a tactic
+to discharge the cases. Removing the quarantine check would leave
+ordinary Rust with a perfectly good value of type `Verdict`.
+Rattle would still ask how that value could equal `Quarantined`.
+
+Read the smaller [disclosure rule](antt/memory/specs/Lib.antt)
+before we return to the search.
+
+```antt
+abbrev pub discloseBy : {A : Type 0} → A → A → A → Bool → Bool → A
+discloseBy argSuppress argRedact argReveal argFits argReport =
+  cond argFits argReveal (cond argReport argRedact argSuppress)
+```
+
+`A` stands for the type of a stamp. Supply the three stamps in a
+particular order. When the record fits, the answer is the third
+stamp. Otherwise the reporting flag chooses the second or the
+first. This arrangement lets us use Rattle’s own constructors on
+one side and Vox’s names for OxCaml constructors on the other.
+We have one rule whose users can spell their answers differently.
+
+### What stops a faulty generator?
+
+Sixteen pairs of labels, thirty-two rows of five bits and four
+disclosure rows make fifty-two observations. Vermod takes the bodies
+that also compile as ordinary Rust and proposes a table of answers.
+Now imagine a bug in the code that prints the table.
+
+> **Dudley** — You ask the clerk to read his own handwriting?
+>
+> **Me** — We ask Rattle to prove a new program that calls the
+> original functions. Look what happens if the clerk copied one
+> stamp wrongly.
+
+The generated program tries all fifty-two calls. Here is its
+forty-ninth case.
+
+```rust
+    match disclosure(false, false) {
+        Disclosure::Suppress => (),
+        _ => return 49,
+    }
+```
+
+Each other mismatch returns its own positive number. After the
+last case the program returns zero. Its contract requires that it
+**always returns zero**. If the table proposed `Redact` on this
+line, the compiler would need to prove that returning 49 satisfies
+that contract. The failed proof belongs to `main`. The proof of the
+unchanged disclosure function still succeeds.
+
+Rattle checks the library, proves this closed client and produces an
+executable. Vermod runs it, compiles the generated Rust and OxCaml
+modules and compares their observations. The label function
+in Rattle accepts a byte. The application uses just four ranks,
+Public through Secret. The finite comparison covers those four ranks.
+
+### What does Vox add?
+
+The shared [application law](antt/memory/Law.antt) reads as follows.
+
+```antt
+law :
+  ((x y : Clearance) → labelsTable x y ≡ labelsBy (within x y) x y) ×
+  ((i u v e a : Bool) → verdictTable i u v e a ≡
+    refuseBy tsOutside tsQuarantined tsInvalid tsExpired tsDenied tsVisible i u v e a) ×
+  ((fits report : Bool) → disclosureTable fits report ≡
+    discloseBy tsSuppress tsRedact tsReveal fits report)
+law = (labels_ok, verdict_ok, disclosure_ok)
+```
+
+Look at the last equality. Left of `≡` we have the table Vox read
+from the native OxCaml build. Right of it we have the rule we read
+earlier. `disclosure_ok` supplies the proof. Each side computes
+the same result on every input. The two preceding equalities do
+the same job for label comparison and the first reason for refusal.
+
+Even a perfect table could receive the wrong arguments. Imagine
+the caller passes `true` for reporting when the search requires
+`false`. The table faithfully produces a redaction at public
+clearance for an internal record. Both refusals map to no ID.
+Looking only at the final list would miss the mistake.
+
+Vox 0.3.0 interprets the field projections, arguments, constructor
+groups and return branches it found in the typed caller. The
+`projected_reason` and `projected_action` theorems check the reason
+and the disclosure separately. `source_decision` relates the match
+to the optional ID. `source_hidden` then covers parallel search.
+Given truthful facts, a fixed relative order for the existing rows
+and total decisions, inserting invisible matches preserves every
+visible prefix. Logs, elapsed time and an index that changes the
+order of visible records need their own arguments.
+
+### Run all three experiments
+
+Start at the Vermod root with [the Rattle and Vox tools](antt/README.md)
+configured. The existing Rattle compiler is enough. Its first Bazel
+run may spend time checking the upstream library. A deployed TypeSec
+client needs neither Bazel nor either prover.
+
+```sh
+make antt-test RECALL=../typesec/oxcaml/vox/recall.ml
+wc -l _build/antt/observations.txt
+cat _build/antt/check_rows.rt
+```
+
+Find the row that returns 49. Read the final law in
+`_build/antt/Lib.antt`. The report records 81 recall claims plus
+that law. The test then refuses the wrong Rattle return, the wrong
+stamp in the closed client and the wrong argument in OxCaml. A
+missing compiler cannot satisfy any of these tests. Each failure
+must name the intended problem.
+
+In [TypeSec](https://github.com/querygraph/typesec), try the two
+proof routes on the same files. The second command uses the release
+pins selected by TypeSec, so keep the AnTT environment from above.
+
+```sh
+cd ../typesec
+python3 scripts/verify_modules.py --pair both
+cd oxcaml
+TYPESEC_VOX=1 dune exec examples/vox_memory/vox_memory.exe
+```
+
+The public listing has a redacted stub. The first public text
+match is B before and after inserting A. The first internal text
+match is A. The demonstration uses the actual vault for authorization
+and records the candidates inside its trusted store. The worker
+threads receive immutable metadata. The contents stay with the
+store and the vault until the vault authorizes their release.
+
+> **Dudley** — Could the clerk quietly throw B away before either
+> program sees it?
+>
+> **Me** — Yes. We’ve checked what happens to the ranking we’re
+> given. We still owe you a test of the index.
 
 ## Where to go next
 

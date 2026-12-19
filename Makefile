@@ -62,6 +62,18 @@ intro: all
 intro-vox: intro
 	$(OPAM) python3 -B tests/ordered_recall.py
 
+# The AnTT driver is independent of the Lean bridge and export.
+VOX_ROOT ?= $(HOME)/src/vox
+RECALL ?= $(VOX_ROOT)/examples/typesec/recall.ml
+ANTT_JOBS ?= 4
+.PHONY: antt antt-test
+antt:
+	$(OPAM) bridge/vermod-antt build --client "$(RECALL)" --out _build/antt -j $(ANTT_JOBS)
+	@echo "Rattle and Vox checked the memory policy. See _build/antt/report.json."
+
+antt-test: antt
+	$(OPAM) python3 -B tests/antt.py _build/antt "$(RECALL)" $(ANTT_JOBS)
+
 test: conformance consumer intro
 	# Dune passes a bare parity.exe to the pinned Python runner.
 	PATH="$(LEANOX_ROOT)/_build/default/examples/verified_access:$$PATH" $(MAKE) -C "$(LEANOX_ROOT)" SWITCH=$(SWITCH) verified-modules

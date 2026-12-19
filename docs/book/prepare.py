@@ -4,6 +4,13 @@ import re
 import subprocess
 
 source = Path("INTRODUCTION.md").read_text()
+law = Path("antt/memory/Law.antt").read_text().split("law :\n")[1]
+spec = Path("antt/memory/specs/Lib.antt").read_text()
+body = Path("antt/memory/src/lib.rt").read_text()
+for excerpt in ("law :\n" + law, spec[spec.index("abbrev pub discloseBy"):],
+                body[body.index("    if !inside"):body.index("\n}", body.index("    if !inside"))]):
+    if source.count("\n" + excerpt.rstrip() + "\n```") != 1:
+        raise SystemExit("Update the checked Rattle and Vox excerpts")
 parallel = Path("examples/recall/ordered_recall.ml").read_text()
 for start, end in [("open Verified", "let matches"), ("let matches", "let compare")]:
     excerpt = parallel[parallel.index(start):parallel.index(end)].strip()

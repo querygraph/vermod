@@ -1,5 +1,10 @@
 # Using Vermod in a project
 
+For the TypeSec policy, [the AnTT driver](antt/README.md) checks
+the Rattle implementation and a typed Vox client without Lean.
+It accepts the memory interface only. The rest of this guide
+describes the general Lean request format.
+
 ## Choose a boundary
 
 Start with a pure decision, data transformation or state transition.

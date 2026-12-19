@@ -1,0 +1,9 @@
+-- The same polymorphic definitions as the three Rattle ensures clauses.
+-- Here the observations are the actual typed OxCaml matches.
+law :
+  ((x y : Clearance) → labelsTable x y ≡ labelsBy (within x y) x y) ×
+  ((i u v e a : Bool) → verdictTable i u v e a ≡
+    refuseBy tsOutside tsQuarantined tsInvalid tsExpired tsDenied tsVisible i u v e a) ×
+  ((fits report : Bool) → disclosureTable fits report ≡
+    discloseBy tsSuppress tsRedact tsReveal fits report)
+law = (labels_ok, verdict_ok, disclosure_ok)
