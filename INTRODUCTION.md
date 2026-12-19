@@ -481,13 +481,11 @@ pass just the first row to `List.find_map`. Run the introduction again.
 The proofs pass. The assertion for A followed by B fails. Restore the
 caller before moving on.
 
-This is a useful way to locate the next piece of work. If several
-applications keep getting the order wrong, move filtering and limiting
-together into the pure module. A candidate law for a search is that
-inserting a suppressed row anywhere in a fixed ordered input leaves the
-returned IDs unchanged for every limit. That stronger law would require
-a new proof. Ranking, storage and timing would still deserve their own
-review.
+If several applications keep getting the order wrong, give filtering
+and limiting a single home. Here’s a law to try. Inserting a suppressed
+row anywhere in a fixed ordered input leaves the returned IDs unchanged
+for every limit. Keep that question in mind when Dudley hires a second
+clerk. Ranking, storage and timing will still deserve their own review.
 
 ## TypeSec 1.0.0 Spinoza
 
@@ -780,15 +778,15 @@ arrays. Let Vermod supply the decision inside each envelope. Here’s the
 open Verified
 module P = Aurox.Parallel
 
+let decide (id, within) =
+  match lean_disclose within Search with
+  | Reveal -> Some id
+  | Suppress -> None
+  | Redact -> failwith "unexpected stub in a search"
+
 let first_match ?pool ~jobs ~grain rows =
-  let decide i =
-    let id, within = Iarray.get rows i in
-    match lean_disclose within Search with
-    | Reveal -> Some id
-    | Suppress -> None
-    | Redact -> failwith "unexpected stub in a search"
-  in
-  let answers = P.init ?pool ~jobs ~grain (Iarray.length rows) decide in
+  let at i = decide (Iarray.get rows i) in
+  let answers = P.init ?pool ~jobs ~grain (Iarray.length rows) at in
   Iarray.find_map Fun.id answers
 ```
 
@@ -829,7 +827,7 @@ because the order is easy to see.
 ### Try both schedules
 
 Use the same OxCaml switch as before. From the Vermod checkout, with
-[Vox alongside it](https://github.com/querygraph/vox/tree/ac898a5493d2237bd876faf7a2344ffd24b7d59a),
+[Vox alongside it](https://github.com/querygraph/vox/tree/dbeafbb9be68a1d088a0bf5f99f0592c6cd9f8cd),
 run the following after the earlier bootstrap.
 
 ```sh
@@ -838,10 +836,11 @@ make intro-vox LEANOX=.deps/leanox
 ```
 
 The extra target links the generated OCaml module with the installed
-`aurox` package. The final line should read
+`aurox` package. The final two lines should read
 
 ```text
 first match = B, without A = B, 2295 pooled checks
+18432 visible prefixes
 ```
 
 The cases with and without A run with fresh workers. A separate build
@@ -852,11 +851,42 @@ times nine. The independent reference picks the first row within
 clearance. You can [replay the library proofs](https://firstpair.org/read/vox/)
 separately. Running this example needs no prover in the executable.
 
-A next step for TypeSec would be to prove that inserting any number
-of suppressed rows leaves the ordered visible IDs unchanged for
-*every* limit. That needs a statement about the caller too. It would
-still assume the index supplied all candidates in a fixed order. It
-would say nothing about what a stopwatch could reveal.
+### What if Dudley asks for two?
+
+> **Dudley** — I’ll have B and C. Shall I open the first two envelopes?
+>
+> **Me** — Count the answers you can give me. How many envelopes do
+> you have to open?
+
+All three. The rule that counts visible answers belongs beside the
+rule that keeps the envelopes in order. Here is the second caller in
+the same test. We keep the decision we wrote before.
+
+```ocaml
+let matches ?pool ~jobs ~grain ~limit rows =
+  Aurox.Ordered.filter_map ?pool ~jobs ~grain ~limit decide rows
+```
+
+This time Aurox owns the loop that counts the answers. The
+[Vox proof](https://github.com/querygraph/vox/blob/dbeafbb9be68a1d088a0bf5f99f0592c6cd9f8cd/vox/proofs/Selection.antt)
+called `search_hidden` gives us the stronger law we wanted. Insert
+any number of suppressed decisions. If every original decision
+keeps its value and relative order, the returned IDs stay the same
+for *every* limit. The test tries limits from zero to one more than
+the row count, which accounts for the second line of output.
+
+See what the theorem asks us to supply. Each decision must give a
+result. Vermod’s law for `Search` rules out the `Redact` branch.
+We still rely on faithful code generation and the caller passing
+the right clearance. The two proof assistants have no automatic
+way of joining these arguments.
+
+Try handing the library only the first two matches. You get B alone.
+The second broken caller in the test makes that mistake with a limit
+of one. A library cannot return a row the index never sent it.
+The [TypeSec example](https://github.com/querygraph/vox/tree/dbeafbb9be68a1d088a0bf5f99f0592c6cd9f8cd/examples/typesec)
+adds the checks for space, quarantine, validity, expiry and purpose.
+Neither test settles what a stopwatch could reveal.
 
 ## Where to go next
 

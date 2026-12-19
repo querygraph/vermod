@@ -25,9 +25,9 @@ make intro-vox spinoza LEANOX=.deps/leanox
 "$HOME/src/firstpair/publishing/scripts/build-library-book.sh" --repo-root "$PWD"
 ```
 
-The Vox chapter uses [Aurox](https://github.com/querygraph/vox/tree/ac898a5493d2237bd876faf7a2344ffd24b7d59a)
+The Vox chapter uses [Aurox](https://github.com/querygraph/vox/tree/dbeafbb9be68a1d088a0bf5f99f0592c6cd9f8cd)
 in the same OxCaml switch. `intro-vox` runs the original tutorial,
-the working parallel caller and a deliberately broken caller. Check
+two working parallel callers and two deliberately broken callers. Check
 the [published Vox Guide](https://firstpair.org/read/vox/) before
 releasing this edition. The original `make intro` works without Vox.
 
