@@ -21,8 +21,10 @@ OCaml and Python APIs.
 In [The first clerk to finish](INTRODUCTION.md#the-first-clerk-to-finish),
 two clerks find visible matches in the wrong order. Link the generated
 policy with [Vox](https://github.com/querygraph/vox) parallel arrays.
-After installing `aurox`, run `make intro-vox` to test the working caller
-and a version that loses a result.
+After installing `aurox`, run `make intro-vox` to test two working callers
+and two that lose a result. Then [change a disclosure decision](INTRODUCTION.md#would-we-catch-a-wrong-stamp)
+in [Vox 0.2.0](https://github.com/querygraph/vox/releases/tag/v0.2.0).
+The same IDs come back, but Vox catches the error in the generated table.
 
 | Host | Build path | Client |
 | --- | --- | --- |

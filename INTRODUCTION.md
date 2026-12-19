@@ -827,7 +827,7 @@ because the order is easy to see.
 ### Try both schedules
 
 Use the same OxCaml switch as before. From the Vermod checkout, with
-[Vox alongside it](https://github.com/querygraph/vox/tree/dbeafbb9be68a1d088a0bf5f99f0592c6cd9f8cd),
+[Vox 0.2.0 alongside it](https://github.com/querygraph/vox/tree/v0.2.0),
 run the following after the earlier bootstrap.
 
 ```sh
@@ -868,7 +868,7 @@ let matches ?pool ~jobs ~grain ~limit rows =
 ```
 
 This time Aurox owns the loop that counts the answers. The
-[Vox proof](https://github.com/querygraph/vox/blob/dbeafbb9be68a1d088a0bf5f99f0592c6cd9f8cd/vox/proofs/Selection.antt)
+[Vox proof](https://github.com/querygraph/vox/blob/v0.2.0/vox/proofs/Selection.antt)
 called `search_hidden` gives us the stronger law we wanted. Insert
 any number of suppressed decisions. If every original decision
 keeps its value and relative order, the returned IDs stay the same
@@ -877,16 +877,71 @@ the row count, which accounts for the second line of output.
 
 See what the theorem asks us to supply. Each decision must give a
 result. Vermod’s law for `Search` rules out the `Redact` branch.
-We still rely on faithful code generation and the caller passing
-the right clearance. The two proof assistants have no automatic
-way of joining these arguments.
+For our little caller we still rely on faithful code generation
+and the caller passing the right clearance.
 
 Try handing the library only the first two matches. You get B alone.
 The second broken caller in the test makes that mistake with a limit
 of one. A library cannot return a row the index never sent it.
-The [TypeSec example](https://github.com/querygraph/vox/tree/dbeafbb9be68a1d088a0bf5f99f0592c6cd9f8cd/examples/typesec)
-adds the checks for space, quarantine, validity, expiry and purpose.
-Neither test settles what a stopwatch could reveal.
+
+### Would we catch a wrong stamp?
+
+> **Dudley** — Suppose I stamp A *redacted*. I throw it away anyway.
+> You still get B. How will you catch me?
+
+That’s exactly the problem in the [TypeSec caller](https://github.com/querygraph/vox/blob/v0.2.0/examples/typesec/recall.ml).
+Look at the last step of its decision.
+
+```ocaml
+match Verified.disclosure within false with
+| Reveal -> Some r.id
+| Suppress | Redact -> None
+```
+
+For a search we pass `false` to say we may not report that a hidden
+match exists. A redacted stub would give the game away. The caller
+discards both stamps, so even a perfect test of the returned IDs
+would miss Dudley’s swap.
+
+Vermod starts with the law in Lean. Vox 0.2.0 starts a second check
+at the [OCaml module generated for TypeSec](https://github.com/querygraph/typesec/blob/6ba64579cceea250aad82f185971285736a59887/oxcaml/memory/verified.ml).
+It reads the typed matches from the native build. AnTT checks all
+16 pairs of labels, 32 combinations of eligibility facts and four
+disclosure decisions. One equation requires `Suppress` for
+`false, false`. That’s where we catch the stamp.
+
+Try it from the Vermod checkout after installing Vox. The pipe
+sends an edited copy to the checker. The file on disk stays intact.
+
+```sh
+cd ../vox
+file=examples/typesec/verified.ml
+sed 's/false, false -> Suppress/false, false -> Redact/' "$file" |
+  aurox/vox diagnose "$file" --stdin
+```
+
+Expect `V103` and the two inputs. Now ask what the table buys
+the caller. In the same directory, run
+
+```sh
+aurox/vox explain decision_iff
+aurox/vox explain recall_hidden
+```
+
+The first claim tells us exactly when a row produces an ID. It
+must belong to the space, be free of quarantine, be valid and
+unexpired, serve an allowed purpose and fit the reader’s clearance.
+The second lets us insert rows that fail those tests anywhere in
+the ranking. Every visible prefix stays the same, even if B occurs
+twice. Try replacing the first B with another A. That’s a deletion
+of a visible row, and the claim no longer applies.
+
+[Replay the AnTT proofs](https://firstpair.org/read/vox/chapters/chapter-009.html)
+with `make vox-recall JOBS=8` and the Vox proof tools. The two
+checks meet at the generated OCaml. Vox checks its own model of
+that code. It doesn’t import Vermod’s Lean proof. We still depend
+on the translation, the truth of the facts and the order supplied
+by the index. Neither argument settles what a stopwatch could reveal.
 
 ## Where to go next
 

@@ -25,11 +25,15 @@ make intro-vox spinoza LEANOX=.deps/leanox
 "$HOME/src/firstpair/publishing/scripts/build-library-book.sh" --repo-root "$PWD"
 ```
 
-The Vox chapter uses [Aurox](https://github.com/querygraph/vox/tree/dbeafbb9be68a1d088a0bf5f99f0592c6cd9f8cd)
+The Vox chapter uses [Aurox 0.2.0](https://github.com/querygraph/vox/tree/v0.2.0)
 in the same OxCaml switch. `intro-vox` runs the original tutorial,
 two working parallel callers and two deliberately broken callers. Check
 the [published Vox Guide](https://firstpair.org/read/vox/) before
 releasing this edition. The original `make intro` works without Vox.
+In [the disclosure exercise](INTRODUCTION.md#would-we-catch-a-wrong-stamp),
+check that `vox diagnose` reports V103 on the unsaved buffer,
+inspect `decision_iff` and `recall_hidden`, and run
+`make -C ../vox vox-recall JOBS=8` with both AnTT tools configured.
 
 The builder runs `docs/book/prepare.py` to turn tutorial sections into
 chapters and link to the exact source revision. It checks the PDF, EPUB,
