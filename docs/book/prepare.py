@@ -9,6 +9,8 @@ revision = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).stri
 
 def source_link(match):
     target = match[1]
+    if target == "cover/dudley-cafe.png":
+        return match[0]
     path = Path(target.split("#")[0])
     assert path.exists(), target
     kind = "tree" if path.is_dir() else "blob"
