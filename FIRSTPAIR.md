@@ -20,9 +20,16 @@ Run from the Vermod root. For the Spinoza prerequisites see
 
 ```sh
 make bootstrap LEANOX=.deps/leanox
-make intro spinoza LEANOX=.deps/leanox
+make -C ../vox vox-install
+make intro-vox spinoza LEANOX=.deps/leanox
 "$HOME/src/firstpair/publishing/scripts/build-library-book.sh" --repo-root "$PWD"
 ```
+
+The Vox chapter uses [Aurox](https://github.com/querygraph/vox/tree/ac898a5493d2237bd876faf7a2344ffd24b7d59a)
+in the same OxCaml switch. `intro-vox` runs the original tutorial,
+the working parallel caller and a deliberately broken caller. Check
+the [published Vox Guide](https://firstpair.org/read/vox/) before
+releasing this edition. The original `make intro` works without Vox.
 
 The builder runs `docs/book/prepare.py` to turn tutorial sections into
 chapters and link to the exact source revision. It checks the PDF, EPUB,
@@ -42,8 +49,8 @@ publish_vermod_book() {
   npm run library:publish -- "$repo" \
     --title "Verified Modules in Lean, OCaml, and Rust" \
     --kicker "Programming with proofs" \
-    --description "Can an empty search result give away a secret? Follow Dudley from a four-case Lean proof to working Rust and OCaml programs, then test TypeSec’s memory vault from Python. For programmers who know how to map and fold." \
-    --tags "Lean,OCaml,Rust,Python,TypeSec,Formal verification" \
+    --description "Can an empty search result give away a secret? Follow Dudley from a four-case Lean proof to working Rust and OCaml programs. Test TypeSec’s memory vault from Python, then combine Vermod decisions with Vox parallel arrays." \
+    --tags "Lean,OCaml,Rust,Python,TypeSec,Vox,OxCaml,AnTT,Formal verification" \
     --lang en "$@"
 }
 publish_vermod_book --dry-run --no-build --no-smoke --no-deploy --no-icloud

@@ -57,6 +57,11 @@ intro: all
 	cd examples/recall && lean Recall.lean
 	$(OPAM) python3 -B tests/intro.py
 
+# Optional book chapter. Keep the base tutorial independent of Aurox.
+.PHONY: intro-vox
+intro-vox: intro
+	$(OPAM) python3 -B tests/ordered_recall.py
+
 test: conformance consumer intro
 	# Dune passes a bare parity.exe to the pinned Python runner.
 	PATH="$(LEANOX_ROOT)/_build/default/examples/verified_access:$$PATH" $(MAKE) -C "$(LEANOX_ROOT)" SWITCH=$(SWITCH) verified-modules

@@ -18,6 +18,12 @@ question to a real memory vault. [Set up the release](examples/spinoza/README.md
 and run `make spinoza` to compare the Lean decisions with the published Rust,
 OCaml and Python APIs.
 
+In [The first clerk to finish](INTRODUCTION.md#the-first-clerk-to-finish),
+two clerks find visible matches in the wrong order. Link the generated
+policy with [Vox](https://github.com/querygraph/vox) parallel arrays.
+After installing `aurox`, run `make intro-vox` to test the working caller
+and a version that loses a result.
+
 | Host | Build path | Client |
 | --- | --- | --- |
 | Rust | [slean kernel, audit and generator](vermod-build/src) plus [runtime](vermod/src) | [Cargo build script](conformance/build.rs) and [typed calls](conformance/tests/generated.rs) |

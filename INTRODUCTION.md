@@ -743,6 +743,121 @@ That's a practical division of the maintenance work.
 > **Dudley** — Leave me the example with the empty answer. That's the
 > one I'd have shipped.
 
+## The first clerk to finish
+
+> **Dudley** — We’ve hired a second clerk. C is just beside the till.
+> B is on the top shelf. C will get here first.
+>
+> **Me** — Which one comes first in the search?
+>
+> **Dudley** — B. Oh, I’ve done it again.
+
+Keep the hidden match A and the visible match B. Add another visible
+match C, ranked *after* B. If the first clerk to finish gets the slot,
+the same question can return B on Monday and C on Tuesday. Both
+decisions to reveal are perfectly legal. The order has changed.
+
+| Position | Row | Search decision | Finished |
+| --- | --- | --- | --- |
+| 0 | A | Suppress | Second |
+| 1 | B | Reveal | Last |
+| 2 | C | Reveal | First |
+
+Dudley needs two promises. Each clerk must follow the disclosure rule.
+The answer must come from the earliest *visible position*. We can give
+each clerk a numbered envelope. Put the individual decisions in their
+own envelopes, then open them in number order. Nobody has to race for
+the slot.
+
+### Two proofs meet in OCaml
+
+[Vox](https://github.com/querygraph/vox) checks parallel programs written
+in OxCaml. Its library, Aurox, supplies an initializer for immutable
+arrays. Let Vermod supply the decision inside each envelope. Here’s the
+[caller](examples/recall/ordered_recall.ml) we can compile today.
+
+```ocaml
+open Verified
+module P = Aurox.Parallel
+
+let first_match ?pool ~jobs ~grain rows =
+  let decide i =
+    let id, within = Iarray.get rows i in
+    match lean_disclose within Search with
+    | Reveal -> Some id
+    | Suppress -> None
+    | Redact -> failwith "unexpected stub in a search"
+  in
+  let answers = P.init ?pool ~jobs ~grain (Iarray.length rows) decide in
+  Iarray.find_map Fun.id answers
+```
+
+An `iarray` is an immutable array. Position zero holds `None`, position
+one holds `Some "B"` and position two holds `Some "C"`. The identity
+function `Fun.id` passes each answer to `find_map` as it stands.
+The first `Some` wins. Turn over the sheet with the finishing times.
+You can solve the problem without it.
+
+### What did we verify?
+
+| Question | Vermod | Vox |
+| --- | --- | --- |
+| What do I write first? | A Lean function and laws about its result | An OxCaml implementation and its contract |
+| How does the code get to the client? | Generate Rust or OCaml from checked declarations | Link the ordinary native OxCaml library |
+| What does the checker see? | The Lean declarations and required proofs | A model extracted from the typed native build |
+| Which claim matters here? | A hidden search match is suppressed | The initializer returns results in index order |
+
+Vermod checks our required Lean laws and generates `lean_disclose`.
+Vox checks the scheduler model with both AnTT kernels. Lean also
+checks the arithmetic that divides the work. Both systems rely on
+translations. The caller above still needs review. In particular, the
+scheduler proof assumes the callback terminates and gives a deterministic
+answer without visible side effects. A clerk who reports every hidden
+row to a public log has broken that promise.
+
+> **Dudley** — I’ll take the first envelope before I open it.
+>
+> **Me** — That’s A. And you still owe me B.
+
+Try changing the last line to `Iarray.get answers 0`. Both component
+proofs still hold. The test fails because you’ve applied the limit
+before suppression. There’s a cost as well. This client evaluates
+*every* row, even when the first one is visible. For a cheap test and
+one answer, a sequential scan may be faster. We chose this example
+because the order is easy to see.
+
+### Try both schedules
+
+Use the same OxCaml switch as before. From the Vermod checkout, with
+[Vox alongside it](https://github.com/querygraph/vox/tree/ac898a5493d2237bd876faf7a2344ffd24b7d59a),
+run the following after the earlier bootstrap.
+
+```sh
+make -C ../vox vox-install
+make intro-vox LEANOX=.deps/leanox
+```
+
+The extra target links the generated OCaml module with the installed
+`aurox` package. The final line should read
+
+```text
+first match = B, without A = B, 2295 pooled checks
+```
+
+The cases with and without A run with fresh workers. A separate build
+tests the broken caller in a temporary directory. The harness also tries
+every visibility pattern on zero through seven rows, with three worker
+counts and three grain sizes, reusing one pool. That’s 255 patterns
+times nine. The independent reference picks the first row within
+clearance. You can [replay the library proofs](https://firstpair.org/read/vox/)
+separately. Running this example needs no prover in the executable.
+
+A next step for TypeSec would be to prove that inserting any number
+of suppressed rows leaves the ordered visible IDs unchanged for
+*every* limit. That needs a statement about the caller too. It would
+still assume the index supplied all candidates in a fixed order. It
+would say nothing about what a stopwatch could reveal.
+
 ## Where to go next
 
 - **Read more Lean.** In the [Dudley edition](https://firstpair.org/read/fpilfp/2d/),

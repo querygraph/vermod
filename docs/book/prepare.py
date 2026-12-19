@@ -4,6 +4,10 @@ import re
 import subprocess
 
 source = Path("INTRODUCTION.md").read_text()
+parallel = Path("examples/recall/ordered_recall.ml").read_text()
+excerpt = parallel[parallel.index("open Verified"):parallel.index("let compare")].strip()
+if f"```ocaml\n{excerpt}\n```" not in source:
+    raise SystemExit("Update the Vox chapter from examples/recall/ordered_recall.ml")
 revision = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
 
 
