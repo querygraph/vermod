@@ -52,7 +52,8 @@
   #divider()
   #v(12pt)
   #text(font:sans,weight:"bold",fill:sea)[$firstpair-publisher$] \
-  #link("$firstpair-publisher-url$")[firstpair.press]
+  // Pandoc escapes the second slash in a URL passed as Typst markup.
+  #link("$firstpair-publisher-url$".replace("\\/", "/"))[firstpair.press]
   #v(12pt)
   Version $firstpair-version$ \
   Source commit #text(font:"Menlo",size:9pt)[$firstpair-commit$]

@@ -1,6 +1,7 @@
-"""Keep the EPUB library thumbnail and first page tied to the supplied artwork."""
+"""Check the EPUB cover and the actual link targets on the PDF imprint."""
 from pathlib import Path
 import posixpath
+import subprocess
 import sys
 import xml.etree.ElementTree as ET
 from zipfile import ZipFile
@@ -10,7 +11,15 @@ def resolve(page, link):
     return posixpath.normpath(posixpath.join(posixpath.dirname(page), link))
 
 
-with ZipFile(sys.argv[1]) as book:
+epub = Path(sys.argv[1])
+links = subprocess.check_output(
+    ["pdfinfo", "-f", "2", "-l", "2", "-url", epub.with_suffix(".pdf")], text=True)
+targets = {line.split()[-1].rstrip("/") for line in links.splitlines() if line.strip()}
+for url in ("https://chiefscientist.org", "https://firstpair.press"):
+    if url not in targets:
+        raise SystemExit(f"Missing PDF imprint link to {url}")
+
+with ZipFile(epub) as book:
     container = ET.fromstring(book.read("META-INF/container.xml"))
     opf = container.find(".//{*}rootfile").attrib["full-path"]
     package = ET.fromstring(book.read(opf))
