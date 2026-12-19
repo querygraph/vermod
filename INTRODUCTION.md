@@ -1114,10 +1114,13 @@ TYPESEC_VOX=1 dune exec examples/vox_memory/vox_memory.exe
 
 The public listing has a redacted stub. The first public text
 match is B before and after inserting A. The first internal text
-match is A. The demonstration uses the actual vault for authorization
-and records the candidates inside its trusted store. The worker
-threads receive immutable metadata. The contents stay with the
-store and the vault until the vault authorizes their release.
+match is A. The agent builds a vault with `Typesec_vox.create_vault`.
+The vault checks the capability and the policy before it queries the
+store. Vox receives immutable metadata and selects IDs. The vault
+looks up each occurrence in the same ranking and checks its eligibility
+and label again before releasing the contents. A repeated ID needs a
+second visible occurrence. The example compares the entire reply with
+a second vault that runs the selection sequentially.
 
 > **Dudley** — Could the clerk quietly throw B away before either
 > program sees it?

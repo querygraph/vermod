@@ -11,6 +11,9 @@ for excerpt in ("law :\n" + law, spec[spec.index("abbrev pub discloseBy"):],
                 body[body.index("    if !inside"):body.index("\n}", body.index("    if !inside"))]):
     if source.count("\n" + excerpt.rstrip() + "\n```") != 1:
         raise SystemExit("Update the checked Rattle and Vox excerpts")
+# Keep the five arguments together on the printed page.
+source = source.replace("tsDenied tsVisible i u v e a) ×",
+                        "tsDenied tsVisible\n      i u v e a) ×")
 parallel = Path("examples/recall/ordered_recall.ml").read_text()
 for start, end in [("open Verified", "let matches"), ("let matches", "let compare")]:
     excerpt = parallel[parallel.index(start):parallel.index(end)].strip()
